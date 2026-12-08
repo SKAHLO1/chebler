@@ -1,0 +1,3220 @@
+{
+  "address": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+  "metadata": {
+    "name": "chebler",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Chebler milestone escrow: two funded payout options, named reviewer, fallback"
+  },
+  "instructions": [
+    {
+      "name": "accept",
+      "docs": [
+        "Contributor accepts the pinned terms version before acceptance expiry."
+      ],
+      "discriminator": [
+        65,
+        150,
+        70,
+        216,
+        133,
+        6,
+        107,
+        4
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "actor",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "terms_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "add_mint",
+      "docs": [
+        "Allowlist a standard SPL test mint (classic Token program, no freeze authority)."
+      ],
+      "discriminator": [
+        171,
+        222,
+        111,
+        37,
+        60,
+        166,
+        208,
+        108
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "admin"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        }
+      ],
+      "args": [
+        {
+          "name": "stable",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "approve",
+      "docs": [
+        "Sponsor approves delivery before review due."
+      ],
+      "discriminator": [
+        69,
+        74,
+        217,
+        36,
+        115,
+        117,
+        97,
+        76
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "actor",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "approve_cancel",
+      "docs": [
+        "Sponsor or contributor records a revocable approval bound to the current",
+        "state nonce. When both approvals match the current nonce in a cancellable",
+        "state, both reserves are refunded in the same transaction."
+      ],
+      "discriminator": [
+        51,
+        132,
+        152,
+        94,
+        73,
+        43,
+        253,
+        232
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "docs": [
+            "Acting party (checked per instruction); any signer for permissionless timeouts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Explicit fee/rent payer for any destination account that must be created."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "sponsor",
+          "writable": true
+        },
+        {
+          "name": "contributor"
+        },
+        {
+          "name": "project_mint"
+        },
+        {
+          "name": "stable_mint"
+        },
+        {
+          "name": "project_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "project_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "stable_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "stable_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "contributor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "contributor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_state_nonce",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "claim",
+      "docs": [
+        "Contributor exercises exactly one payout. Allowed after approval, a",
+        "contributor ruling, or silently once `now >= review_due` (derived from",
+        "chain time, no separate transition required). Earned claims never expire."
+      ],
+      "discriminator": [
+        62,
+        198,
+        214,
+        193,
+        213,
+        159,
+        108,
+        210
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "docs": [
+            "Acting party (checked per instruction); any signer for permissionless timeouts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Explicit fee/rent payer for any destination account that must be created."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "sponsor",
+          "writable": true
+        },
+        {
+          "name": "contributor"
+        },
+        {
+          "name": "project_mint"
+        },
+        {
+          "name": "stable_mint"
+        },
+        {
+          "name": "project_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "project_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "stable_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "stable_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "contributor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "contributor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "choice",
+          "type": {
+            "defined": {
+              "name": "PayoutChoice"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "consent_review",
+      "docs": [
+        "Named reviewer consents to an exact terms hash for (sponsor, offer_id)."
+      ],
+      "discriminator": [
+        27,
+        46,
+        238,
+        182,
+        7,
+        165,
+        27,
+        77
+      ],
+      "accounts": [
+        {
+          "name": "reviewer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "consent",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  99,
+                  111,
+                  110,
+                  115,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "sponsor"
+              },
+              {
+                "kind": "arg",
+                "path": "offer_id"
+              },
+              {
+                "kind": "account",
+                "path": "reviewer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "sponsor",
+          "type": "pubkey"
+        },
+        {
+          "name": "offer_id",
+          "type": {
+            "array": [
+              "u8",
+              16
+            ]
+          }
+        },
+        {
+          "name": "terms_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "expires_at",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "create_and_fund",
+      "docs": [
+        "Atomically create the agreement and deposit BOTH full reserves."
+      ],
+      "discriminator": [
+        81,
+        241,
+        83,
+        179,
+        19,
+        203,
+        167,
+        64
+      ],
+      "accounts": [
+        {
+          "name": "sponsor",
+          "docs": [
+            "Sponsor signs, pays rent for the agreement and vaults, and funds both reserves."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.admin",
+                "account": "Config"
+              }
+            ]
+          }
+        },
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sponsor"
+              },
+              {
+                "kind": "arg",
+                "path": "terms.offer_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "consent",
+          "docs": [
+            "Consumed: closed with rent returned to the reviewer who paid for it."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  99,
+                  111,
+                  110,
+                  115,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sponsor"
+              },
+              {
+                "kind": "arg",
+                "path": "terms.offer_id"
+              },
+              {
+                "kind": "arg",
+                "path": "terms.reviewer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "reviewer",
+          "writable": true
+        },
+        {
+          "name": "project_mint"
+        },
+        {
+          "name": "stable_mint"
+        },
+        {
+          "name": "project_vault",
+          "docs": [
+            "Program-PDA-owned associated vaults. `init_if_needed` so a third party",
+            "pre-creating a vault cannot block funding; any pre-existing balance is",
+            "surplus, returned to the sponsor at settlement."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "project_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "stable_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "stable_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "sponsor_project_source",
+          "writable": true
+        },
+        {
+          "name": "sponsor_stable_source",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "terms",
+          "type": {
+            "defined": {
+              "name": "TermsInput"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "execute_fallback",
+      "docs": [
+        "Anyone: execute the immutable fallback after the reviewer missed dispute due."
+      ],
+      "discriminator": [
+        145,
+        125,
+        174,
+        224,
+        96,
+        60,
+        184,
+        199
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "docs": [
+            "Acting party (checked per instruction); any signer for permissionless timeouts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Explicit fee/rent payer for any destination account that must be created."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "sponsor",
+          "writable": true
+        },
+        {
+          "name": "contributor"
+        },
+        {
+          "name": "project_mint"
+        },
+        {
+          "name": "stable_mint"
+        },
+        {
+          "name": "project_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "project_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "stable_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "stable_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "contributor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "contributor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "init_config",
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "admin"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "open_dispute",
+      "docs": [
+        "Sponsor opens a dispute before review due."
+      ],
+      "discriminator": [
+        137,
+        25,
+        99,
+        119,
+        23,
+        223,
+        161,
+        42
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "actor",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "dispute_digest",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "refund_expired",
+      "docs": [
+        "Anyone: refund the sponsor after acceptance or delivery expiry."
+      ],
+      "discriminator": [
+        118,
+        153,
+        164,
+        244,
+        40,
+        128,
+        242,
+        250
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "docs": [
+            "Acting party (checked per instruction); any signer for permissionless timeouts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Explicit fee/rent payer for any destination account that must be created."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "sponsor",
+          "writable": true
+        },
+        {
+          "name": "contributor"
+        },
+        {
+          "name": "project_mint"
+        },
+        {
+          "name": "stable_mint"
+        },
+        {
+          "name": "project_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "project_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "stable_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "stable_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "contributor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "contributor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "remove_mint",
+      "docs": [
+        "Remove a mint from the allowlist. Existing agreements are unaffected."
+      ],
+      "discriminator": [
+        113,
+        35,
+        250,
+        141,
+        254,
+        115,
+        233,
+        5
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "admin"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        }
+      ],
+      "args": [
+        {
+          "name": "stable",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "revoke_cancel",
+      "docs": [
+        "Party withdraws its own pending cancellation approval."
+      ],
+      "discriminator": [
+        240,
+        185,
+        98,
+        236,
+        176,
+        181,
+        198,
+        110
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "actor",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "revoke_consent",
+      "docs": [
+        "Reviewer withdraws consent before it is used. Rent returns to the reviewer."
+      ],
+      "discriminator": [
+        36,
+        0,
+        100,
+        148,
+        132,
+        131,
+        112,
+        76
+      ],
+      "accounts": [
+        {
+          "name": "reviewer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "consent"
+          ]
+        },
+        {
+          "name": "consent",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  99,
+                  111,
+                  110,
+                  115,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consent.sponsor",
+                "account": "ReviewerConsent"
+              },
+              {
+                "kind": "account",
+                "path": "consent.offer_id",
+                "account": "ReviewerConsent"
+              },
+              {
+                "kind": "account",
+                "path": "reviewer"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "rule",
+      "docs": [
+        "Named reviewer rules before dispute due.",
+        "Contributor award unlocks the payout choice; sponsor award refunds both reserves."
+      ],
+      "discriminator": [
+        66,
+        78,
+        245,
+        75,
+        110,
+        83,
+        136,
+        172
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "docs": [
+            "Acting party (checked per instruction); any signer for permissionless timeouts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Explicit fee/rent payer for any destination account that must be created."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "sponsor",
+          "writable": true
+        },
+        {
+          "name": "contributor"
+        },
+        {
+          "name": "project_mint"
+        },
+        {
+          "name": "stable_mint"
+        },
+        {
+          "name": "project_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "project_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "stable_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "stable_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "contributor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "contributor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "award",
+          "type": {
+            "defined": {
+              "name": "Award"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "submit",
+      "docs": [
+        "Contributor records the delivery digest before the delivery deadline."
+      ],
+      "discriminator": [
+        88,
+        166,
+        102,
+        181,
+        162,
+        127,
+        170,
+        48
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "actor",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "evidence_digest",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "evidence_id",
+          "type": {
+            "array": [
+              "u8",
+              16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "withdraw_before_accept",
+      "docs": [
+        "Sponsor withdraws both reserves before the contributor accepts."
+      ],
+      "discriminator": [
+        103,
+        31,
+        72,
+        109,
+        134,
+        62,
+        48,
+        158
+      ],
+      "accounts": [
+        {
+          "name": "agreement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  98,
+                  108,
+                  101,
+                  114,
+                  45,
+                  97,
+                  103,
+                  114,
+                  101,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "agreement.sponsor",
+                "account": "Agreement"
+              },
+              {
+                "kind": "account",
+                "path": "agreement.offer_id",
+                "account": "Agreement"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "docs": [
+            "Acting party (checked per instruction); any signer for permissionless timeouts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Explicit fee/rent payer for any destination account that must be created."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "sponsor",
+          "writable": true
+        },
+        {
+          "name": "contributor"
+        },
+        {
+          "name": "project_mint"
+        },
+        {
+          "name": "stable_mint"
+        },
+        {
+          "name": "project_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "project_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "stable_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "agreement"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "stable_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "contributor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "contributor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_project_ata",
+          "writable": true
+        },
+        {
+          "name": "sponsor_stable_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Agreement",
+      "discriminator": [
+        83,
+        212,
+        5,
+        110,
+        225,
+        249,
+        197,
+        84
+      ]
+    },
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "ReviewerConsent",
+      "discriminator": [
+        204,
+        172,
+        152,
+        244,
+        214,
+        167,
+        0,
+        164
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AgreementEvent",
+      "discriminator": [
+        237,
+        18,
+        184,
+        9,
+        113,
+        29,
+        59,
+        172
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "DuplicateParties",
+      "msg": "Sponsor, contributor and reviewer must be three distinct wallets"
+    },
+    {
+      "code": 6001,
+      "name": "SameMint",
+      "msg": "Project and stablecoin reserves must use different mints"
+    },
+    {
+      "code": 6002,
+      "name": "MintNotAllowed",
+      "msg": "Mint is not an allowlisted test mint for this role"
+    },
+    {
+      "code": 6003,
+      "name": "DecimalsMismatch",
+      "msg": "Mint decimals do not match configuration"
+    },
+    {
+      "code": 6004,
+      "name": "FreezableMint",
+      "msg": "Mint must not have a freeze authority"
+    },
+    {
+      "code": 6005,
+      "name": "ZeroAmount",
+      "msg": "Amounts must be positive"
+    },
+    {
+      "code": 6006,
+      "name": "FallbackTooLarge",
+      "msg": "Fallback amount exceeds the stablecoin reserve"
+    },
+    {
+      "code": 6007,
+      "name": "InvalidDeadlines",
+      "msg": "Deadlines must satisfy now < accept < deliver <= horizon"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidDuration",
+      "msg": "Review and dispute durations must be within bounds"
+    },
+    {
+      "code": 6009,
+      "name": "Overflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6010,
+      "name": "ConsentMismatch",
+      "msg": "Reviewer consent does not match these terms"
+    },
+    {
+      "code": 6011,
+      "name": "ConsentExpired",
+      "msg": "Reviewer consent has expired"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidConsentExpiry",
+      "msg": "Consent expiry is invalid"
+    },
+    {
+      "code": 6013,
+      "name": "InvalidState",
+      "msg": "Action is not permitted in the agreement's current state"
+    },
+    {
+      "code": 6014,
+      "name": "DeadlinePassed",
+      "msg": "Deadline for this action has passed"
+    },
+    {
+      "code": 6015,
+      "name": "NotYetEligible",
+      "msg": "This timeout is not yet eligible"
+    },
+    {
+      "code": 6016,
+      "name": "Unauthorized",
+      "msg": "Signer is not authorised for this action"
+    },
+    {
+      "code": 6017,
+      "name": "TermsHashMismatch",
+      "msg": "Terms hash does not match the pinned version"
+    },
+    {
+      "code": 6018,
+      "name": "InsufficientReserve",
+      "msg": "Vault holds less than the agreed reserve"
+    },
+    {
+      "code": 6019,
+      "name": "StaleApproval",
+      "msg": "Cancellation approval is stale for the current state"
+    },
+    {
+      "code": 6020,
+      "name": "EmptyDigest",
+      "msg": "Digest must not be empty"
+    },
+    {
+      "code": 6021,
+      "name": "ConfigFull",
+      "msg": "Configuration list is full"
+    },
+    {
+      "code": 6022,
+      "name": "WrongAccount",
+      "msg": "Account does not belong to this agreement"
+    }
+  ],
+  "types": [
+    {
+      "name": "Agreement",
+      "docs": [
+        "One fixed-price milestone. Seeds: [AGREEMENT_SEED, sponsor, offer_id].",
+        "Never closed: the terminal record doubles as a tombstone preventing",
+        "re-initialisation of the same agreement ID."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "AgreementState"
+              }
+            }
+          },
+          {
+            "name": "outcome",
+            "type": {
+              "defined": {
+                "name": "Outcome"
+              }
+            }
+          },
+          {
+            "name": "claim_basis",
+            "type": {
+              "defined": {
+                "name": "ClaimBasis"
+              }
+            }
+          },
+          {
+            "name": "state_nonce",
+            "docs": [
+              "Incremented on every state transition; binds cancellation approvals."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "offer_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "terms_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "evidence_policy_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "sponsor",
+            "type": "pubkey"
+          },
+          {
+            "name": "contributor",
+            "type": "pubkey"
+          },
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          },
+          {
+            "name": "project_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "stable_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "project_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "stable_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "project_amount",
+            "type": "u64"
+          },
+          {
+            "name": "stable_amount",
+            "type": "u64"
+          },
+          {
+            "name": "fallback_stable_amount",
+            "type": "u64"
+          },
+          {
+            "name": "accept_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "deliver_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "review_duration",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_duration",
+            "type": "i64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "accepted_at",
+            "type": "i64"
+          },
+          {
+            "name": "submitted_at",
+            "type": "i64"
+          },
+          {
+            "name": "review_due",
+            "type": "i64"
+          },
+          {
+            "name": "evidence_digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "evidence_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "disputed_at",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_due",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "approved_at",
+            "type": "i64"
+          },
+          {
+            "name": "ruled_at",
+            "type": "i64"
+          },
+          {
+            "name": "cancel_sponsor_nonce",
+            "docs": [
+              "state_nonce at which each party approved mutual cancellation (0 = none)."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "cancel_contributor_nonce",
+            "type": "u32"
+          },
+          {
+            "name": "settled_at",
+            "type": "i64"
+          },
+          {
+            "name": "settled_slot",
+            "type": "u64"
+          },
+          {
+            "name": "paid_project_to_contributor",
+            "type": "u64"
+          },
+          {
+            "name": "paid_stable_to_contributor",
+            "type": "u64"
+          },
+          {
+            "name": "paid_project_to_sponsor",
+            "type": "u64"
+          },
+          {
+            "name": "paid_stable_to_sponsor",
+            "type": "u64"
+          },
+          {
+            "name": "surplus_project_to_sponsor",
+            "docs": [
+              "Unsolicited deposits returned to the sponsor at settlement."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "surplus_stable_to_sponsor",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AgreementEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "agreement",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "state",
+            "type": "u8"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "state_nonce",
+            "type": "u32"
+          },
+          {
+            "name": "unix_timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AgreementState",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Funded"
+          },
+          {
+            "name": "Active"
+          },
+          {
+            "name": "InReview"
+          },
+          {
+            "name": "Disputed"
+          },
+          {
+            "name": "Claimable"
+          },
+          {
+            "name": "Closed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Award",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Contributor"
+          },
+          {
+            "name": "Sponsor"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClaimBasis",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "None"
+          },
+          {
+            "name": "Approved"
+          },
+          {
+            "name": "Ruling"
+          },
+          {
+            "name": "SilentReview"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "docs": [
+        "Allowlist of standard SPL test mints this deployment settles in.",
+        "Seeds: [CONFIG_SEED, admin]. Clients pin the expected config address in",
+        "versioned environment configuration."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "stable_mints",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "MintEntry"
+                }
+              }
+            }
+          },
+          {
+            "name": "project_mints",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "MintEntry"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MintEntry",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Outcome",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "None"
+          },
+          {
+            "name": "ClaimedProject"
+          },
+          {
+            "name": "ClaimedStable"
+          },
+          {
+            "name": "WithdrawnBeforeAccept"
+          },
+          {
+            "name": "RefundedAcceptExpired"
+          },
+          {
+            "name": "RefundedDeliveryExpired"
+          },
+          {
+            "name": "RefundedByRuling"
+          },
+          {
+            "name": "FallbackPaid"
+          },
+          {
+            "name": "MutuallyCancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PayoutChoice",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "ProjectTokens"
+          },
+          {
+            "name": "Stablecoin"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReviewerConsent",
+      "docs": [
+        "Reviewer's explicit consent to a specific terms hash.",
+        "Seeds: [CONSENT_SEED, sponsor, offer_id]. Closed (rent to reviewer) when",
+        "consumed by `create_and_fund`, or by `revoke_consent`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          },
+          {
+            "name": "sponsor",
+            "type": "pubkey"
+          },
+          {
+            "name": "offer_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "terms_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TermsInput",
+      "docs": [
+        "All agreed terms, passed to `create_and_fund` and hashed canonically."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "offer_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "contributor",
+            "type": "pubkey"
+          },
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          },
+          {
+            "name": "project_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "stable_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "project_amount",
+            "type": "u64"
+          },
+          {
+            "name": "stable_amount",
+            "type": "u64"
+          },
+          {
+            "name": "fallback_stable_amount",
+            "type": "u64"
+          },
+          {
+            "name": "accept_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "deliver_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "review_duration",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_duration",
+            "type": "i64"
+          },
+          {
+            "name": "evidence_policy_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

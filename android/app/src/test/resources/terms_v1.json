@@ -1,0 +1,49 @@
+{
+  "schema": "chebler.terms.v1",
+  "cases": [
+    {
+      "name": "illustrative-identity-milestone",
+      "input": {
+        "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+        "offerId": "00112233445566778899aabbccddeeff",
+        "sponsor": "2LU4jyY2Hx49YE2eFMmNPogkNS3SnfnBspewiYL4H9qQ",
+        "contributor": "9YQ8mUwby72sQsuifqPybWjVUrwrRX5pLM93dNJxwqbW",
+        "reviewer": "44NvxxYRdyopEepU1vCUxTkidRqRbwEDn5z5YNJGAY8A",
+        "projectMint": "B8yxaBeLpcLLiSZeRFwPx3oonjAhqZk3u9zKNHUXkruB",
+        "stableMint": "YW5n4u9cFMEoVXyCqFo19RyHnDn5MtsqFb8kPkfx7Yo",
+        "projectAmount": "10000000000",
+        "stableAmount": "600000000",
+        "fallbackStableAmount": "250000000",
+        "acceptDeadline": "1800003600",
+        "deliverDeadline": "1800604800",
+        "reviewDuration": "600",
+        "disputeDuration": "900",
+        "evidencePolicyHash": "70ef2d8dbca7848bcae83ea0141886641a0d7c10869572bc384271dfcae5ad55"
+      },
+      "preimageHex": "434845424c45525f5445524d535f56310100813c3aecac99f69c7e78dd9e42af6f7bfbfcd802ed4beec98eeed94cfd04279900112233445566778899aabbccddeeff13d853006f71ed7b6b092b7ec45dbdddcba22fbec5d04e0fb2b5fdb5b2704ce77ee8a8789d5be8d2be3b35505ab433d8e7ab18a25ad4abf066a47b0bd86ce8512d70999ae1805e4bcef9b4ab3a4b827f578c61740f30076fcdc35c7ae7f586b396a056739a374375210c28616d0d4c27f5ce73c4d0be19109e44780c7617a0ae0811e37c2a59dadd610538ce70fe7c3b8fb56b3371d9914c8a99c16d2da0c6e400e40b54020000000046c3230000000080b2e60e0000000010e0496b00000000800c536b000000005802000000000000840300000000000070ef2d8dbca7848bcae83ea0141886641a0d7c10869572bc384271dfcae5ad55",
+      "termsHash": "ca636f190bdc255cdad922c2329d91630c7e18b472e071de1890b1f21a391c25"
+    },
+    {
+      "name": "integer-edges",
+      "input": {
+        "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+        "offerId": "ffffffffffffffffffffffffffffffff",
+        "sponsor": "2LU4jyY2Hx49YE2eFMmNPogkNS3SnfnBspewiYL4H9qQ",
+        "contributor": "9YQ8mUwby72sQsuifqPybWjVUrwrRX5pLM93dNJxwqbW",
+        "reviewer": "44NvxxYRdyopEepU1vCUxTkidRqRbwEDn5z5YNJGAY8A",
+        "projectMint": "B8yxaBeLpcLLiSZeRFwPx3oonjAhqZk3u9zKNHUXkruB",
+        "stableMint": "YW5n4u9cFMEoVXyCqFo19RyHnDn5MtsqFb8kPkfx7Yo",
+        "projectAmount": "18446744073709551615",
+        "stableAmount": "1",
+        "fallbackStableAmount": "0",
+        "acceptDeadline": "-1",
+        "deliverDeadline": "9223372036854775807",
+        "reviewDuration": "60",
+        "disputeDuration": "2592000",
+        "evidencePolicyHash": "4c6870aa7f54a92eb90dd85b12c6153a1c61c23ef3c9e27a14d0972196242515"
+      },
+      "preimageHex": "434845424c45525f5445524d535f56310100813c3aecac99f69c7e78dd9e42af6f7bfbfcd802ed4beec98eeed94cfd042799ffffffffffffffffffffffffffffffff13d853006f71ed7b6b092b7ec45dbdddcba22fbec5d04e0fb2b5fdb5b2704ce77ee8a8789d5be8d2be3b35505ab433d8e7ab18a25ad4abf066a47b0bd86ce8512d70999ae1805e4bcef9b4ab3a4b827f578c61740f30076fcdc35c7ae7f586b396a056739a374375210c28616d0d4c27f5ce73c4d0be19109e44780c7617a0ae0811e37c2a59dadd610538ce70fe7c3b8fb56b3371d9914c8a99c16d2da0c6e4ffffffffffffffff01000000000000000000000000000000ffffffffffffffffffffffffffffff7f3c00000000000000008d2700000000004c6870aa7f54a92eb90dd85b12c6153a1c61c23ef3c9e27a14d0972196242515",
+      "termsHash": "dc1396713c9f86659e397b57f68f05863fa9ef8fb2fc16966d416d1e33bcd30e"
+    }
+  ]
+}
