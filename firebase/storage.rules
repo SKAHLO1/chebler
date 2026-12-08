@@ -1,0 +1,16 @@
+rules_version = '2';
+// Evidence objects live at opaque paths. Uploads only via short-lived signed
+// URLs issued by the API after policy checks. No client listing, ever.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /agreements/{pda}/evidence/{evidenceId} {
+      allow get: if request.auth != null
+        && request.auth.uid in firestore.get(/databases/(default)/documents/agreements/$(pda)).data.members;
+      allow list: if false;
+      allow write: if false;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

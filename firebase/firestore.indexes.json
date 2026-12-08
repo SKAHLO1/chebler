@@ -1,0 +1,10 @@
+{
+  "indexes": [
+    { "collectionGroup": "agreements", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "finalized", "order": "ASCENDING" }, { "fieldPath": "indexedAt", "order": "ASCENDING" }] },
+    { "collectionGroup": "devices", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "optedIn", "order": "ASCENDING" }, { "fieldPath": "updatedAt", "order": "DESCENDING" }] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "marketCache", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "authNonces", "fieldPath": "expiresAt", "ttl": true, "indexes": [] }
+  ]
+}
