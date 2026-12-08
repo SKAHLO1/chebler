@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "configVersion": "2026-12-09.1",
+  "cluster": "devnet",
+  "rpcUrl": "https://api.devnet.solana.com",
+  "explorerBase": "https://explorer.solana.com",
+  "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+  "configAdmin": "7T6jtaKdY1UDeUvbkVZubJDuU8BPdwgqutcdqMz7GQKS",
+  "configAddress": "",
+  "authDomain": "chebler.app",
+  "mints": [
+    {
+      "role": "stable",
+      "label": "test USDC",
+      "symbol": "tUSDC",
+      "devnetMint": "",
+      "decimals": 6,
+      "mainnetReference": {
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "symbol": "USDC",
+        "decimals": 6
+      }
+    },
+    {
+      "role": "project",
+      "label": "test JUP",
+      "symbol": "tJUP",
+      "devnetMint": "",
+      "decimals": 6,
+      "mainnetReference": {
+        "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "symbol": "JUP",
+        "decimals": 6
+      }
+    }
+  ],
+  "limits": {
+    "minWindowSecs": 60,
+    "maxWindowSecs": 2592000,
+    "maxHorizonSecs": 31622400,
+    "maxConsentSecs": 2592000
+  },
+  "evidencePolicy": {
+    "retentionDays": 180,
+    "maxBytes": "26214400",
+    "mimeTypes": ["application/pdf", "application/zip", "image/png", "image/jpeg", "text/plain"]
+  }
+}
