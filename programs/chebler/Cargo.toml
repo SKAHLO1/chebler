@@ -1,0 +1,23 @@
+[package]
+name = "chebler"
+version = "0.1.0"
+description = "Chebler milestone escrow: two funded payout options, named reviewer, fallback"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "chebler"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "=1.2.2", default-features = false, features = ["solana-v4", "init-if-needed", "derive"] }
+anchor-spl = { version = "=1.2.2", default-features = false, features = ["solana-v4", "token", "associated_token"] }
+solana-sha256-hasher = "=3.1.0"
