@@ -1,0 +1,35 @@
+# --- secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.keypair.json
+**/keys/
+**/.keys/
+id.json
+*-keypair.json
+service-account*.json
+*firebase-adminsdk*.json
+google-services.json
+*.jks
+*.keystore
+keystore.properties
+
+# --- build output ---
+node_modules/
+target/
+.anchor/
+test-ledger/
+functions/lib/
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/.kotlin/
+.idea/
+*.iml
+.DS_Store
+*.log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
