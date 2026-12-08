@@ -1,0 +1,34 @@
+{
+  "schema": "chebler.evidence_policy.v1",
+  "cases": [
+    {
+      "name": "default-pdf-zip",
+      "input": {
+        "retentionDays": 180,
+        "maxBytes": "26214400",
+        "mimeTypes": [
+          "application/pdf",
+          "application/zip",
+          "image/png"
+        ],
+        "briefDigest": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "preimageHex": "434845424c45525f45564944454e43455f504f4c4943595f5631b4000000000090010000000003000f006170706c69636174696f6e2f7064660f006170706c69636174696f6e2f7a69700900696d6167652f706e670000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "70ef2d8dbca7848bcae83ea0141886641a0d7c10869572bc384271dfcae5ad55"
+    },
+    {
+      "name": "unicode-mime-and-brief",
+      "input": {
+        "retentionDays": 30,
+        "maxBytes": "1048576",
+        "mimeTypes": [
+          "text/plain; charset=utf-8",
+          "image/svg+xml"
+        ],
+        "briefDigest": "d5b42afe7e25e63d81010ff041db18fd899f794b2854fcdd2441960925318054"
+      },
+      "preimageHex": "434845424c45525f45564944454e43455f504f4c4943595f56311e000000000010000000000002001900746578742f706c61696e3b20636861727365743d7574662d380d00696d6167652f7376672b786d6cd5b42afe7e25e63d81010ff041db18fd899f794b2854fcdd2441960925318054",
+      "hash": "4c6870aa7f54a92eb90dd85b12c6153a1c61c23ef3c9e27a14d0972196242515"
+    }
+  ]
+}
