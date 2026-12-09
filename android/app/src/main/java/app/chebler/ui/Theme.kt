@@ -13,50 +13,58 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Fixed pine palette from the PRD; dynamic wallpaper colour is never used. */
+/** Fixed slate palette from the PRD; dynamic wallpaper colour is never used. */
 object Cb {
-    val Paper = Color(0xFFF8FAF7)
-    val Ink = Color(0xFF162820)
+    val Paper = Color(0xFFFAFBFE)
+    val Ink = Color(0xFF202537)
     val Muted = Color(0xFF616269)
-    val Pine = Color(0xFF335E52)
-    val Pressed = Color(0xFF24473D)
-    val Mint = Color(0xFFDFEBE4)
-    val Border = Color(0xFFCBD6CF)
+    val Slate = Color(0xFF323A4F)
+    val Pressed = Color(0xFF232A3D)
+    val Mist = Color(0xFFE5E9F4)
+    val Border = Color(0xFFD5D9E4)
     val Error = Color(0xFF842F3E)
-    val Wash = Color(0xFFEDF3F0)
-    /** Bottom bar, selected tile and the dark artwork backdrop. */
-    val NavBar = Color(0xFF213F35)
-    val NavSelected = Color(0xFFD8ECE1)
-    val NavSelectedInk = Color(0xFF1A392E)
-    val NavInk = Color(0xFFF7FFF8)
-    val Scene = Color(0xFF17372B)
+    val Wash = Color(0xFFF2F4F9)
+    val Sheet = Color.White
+    /** Page gradient behind the summary (145°, #E5EAF5 → #FAFBFE at 65%). */
+    val GradientStart = Color(0xFFE5EAF5)
+    /** Dock: opaque light capsule (the translucent variant falls back to this). */
+    val Dock = Color(0xFFF1F3F9)
+    val DockInk = Color(0xFF515B72)
+    val DockInkOn = Color(0xFF232C42)
+    val DockGlyphOn = Color(0xFFDCE2EF)
     // Dark-theme counterparts keeping the same hues with readable contrast.
-    val NightPaper = Color(0xFF0F1B17)
-    val NightInk = Color(0xFFE8F1EC)
-    val NightMuted = Color(0xFFB4BAB7)
-    val NightBorder = Color(0xFF34493F)
-    val NightMint = Color(0xFF24453A)
-    val NightPine = Color(0xFF8FC4B0)
+    val NightPaper = Color(0xFF12151F)
+    val NightInk = Color(0xFFE9ECF5)
+    val NightMuted = Color(0xFFB3B8C6)
+    val NightBorder = Color(0xFF353C52)
+    val NightMist = Color(0xFF2A3247)
+    val NightSlate = Color(0xFFAAB6D6)
 }
 
-/** accent = pine (brand, eyebrows, selected outlines); mint = selection fill; action = primary button fill. */
-data class CbColors(val paper: Color, val ink: Color, val muted: Color, val accent: Color, val mint: Color, val border: Color, val error: Color, val wash: Color, val action: Color, val onAction: Color)
+/** accent = slate (brand, eyebrows, selected outlines); mint = mist selection fill; action = primary fill; sheet = content surface. */
+data class CbColors(val paper: Color, val ink: Color, val muted: Color, val accent: Color, val mint: Color, val border: Color, val error: Color, val wash: Color,
+                    val action: Color, val onAction: Color, val sheet: Color, val gradientStart: Color)
 
-private val Light = CbColors(Cb.Paper, Cb.Ink, Cb.Muted, Cb.Pine, Cb.Mint, Cb.Border, Cb.Error, Cb.Wash, Cb.Pine, Color.White)
-private val Night = CbColors(Cb.NightPaper, Cb.NightInk, Cb.NightMuted, Cb.NightPine, Cb.NightMint, Cb.NightBorder, Color(0xFFF0A3B0), Color(0xFF17251F), Cb.NightPine, Cb.NightPaper)
+private val Light = CbColors(Cb.Paper, Cb.Ink, Cb.Muted, Cb.Slate, Cb.Mist, Cb.Border, Cb.Error, Cb.Wash, Cb.Slate, Color.White, Cb.Sheet, Cb.GradientStart)
+private val Night = CbColors(Cb.NightPaper, Cb.NightInk, Cb.NightMuted, Cb.NightSlate, Cb.NightMist, Cb.NightBorder, Color(0xFFF0A3B0), Color(0xFF1A1F2C),
+    Cb.NightSlate, Cb.NightPaper, Color(0xFF181C28), Color(0xFF1C2233))
 
 val LocalCb = staticCompositionLocalOf { Light }
+
+/** True when the system animator scale is 0; motion such as the floating artwork stops. */
+val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /** Tabular digits for every amount and comparison. */
 val Tabular = "tnum"
 
+/** System sans throughout (PRD slate revision); monospace only for addresses and digests. */
 object CbType {
-    val display = TextStyle(fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-1).sp)
-    val title = TextStyle(fontFamily = FontFamily.Serif, fontSize = 23.sp, lineHeight = 28.sp)
-    val hero = TextStyle(fontFamily = FontFamily.Serif, fontSize = 40.sp, lineHeight = 46.sp, fontFeatureSettings = Tabular, letterSpacing = (-1.5).sp)
+    val display = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.6).sp)
+    val title = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp)
+    val hero = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = Tabular)
     val body = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, lineHeight = 23.sp)
     val small = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 13.sp, lineHeight = 18.sp)
-    val eyebrow = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+    val eyebrow = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
     val mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp, fontFeatureSettings = Tabular)
     val number = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = Tabular)
 }
