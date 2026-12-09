@@ -27,6 +27,11 @@ import app.chebler.ui.BottomBar
 import app.chebler.ui.Dest
 import app.chebler.ui.ScenariosScreen
 import app.chebler.ui.Tab
+import app.chebler.ui.LocalReduceMotion
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,15 +96,22 @@ class MainActivity : ComponentActivity() {
                     incoming.value = null
                 }
                 val entry by nav.currentBackStackEntryAsState()
-                Column(Modifier.fillMaxSize().background(LocalCb.current.paper)) {
-                    Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
-                        AppNav(nav, app, this@MainActivity, reduceMotion)
-                    }
-                    BottomBar(Dest.of(entry?.destination?.route)) { d ->
-                        nav.navigate(d.route) {
-                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                val cb = LocalCb.current
+                CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(0f to cb.gradientStart, 0.65f to cb.paper, 1f to cb.paper,
+                        start = Offset.Zero, end = Offset(900f, 1300f)))) {
+                        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
+                            AppNav(nav, app, this@MainActivity, reduceMotion)
+                        }
+                        // Floating dock over content; screens reserve clearance for it.
+                        Box(Modifier.align(Alignment.BottomCenter)) {
+                            BottomBar(Dest.of(entry?.destination?.route)) { d ->
+                                nav.navigate(d.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
                         }
                     }
                 }
