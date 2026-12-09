@@ -13,29 +13,39 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Fixed palette from the PRD; dynamic wallpaper colour is never used. */
+/** Fixed pine palette from the PRD; dynamic wallpaper colour is never used. */
 object Cb {
-    val Paper = Color(0xFFFFFAFB)
-    val Ink = Color(0xFF201619)
-    val Muted = Color(0xFF625459)
-    val Cherry = Color(0xFFCF003C)
-    val Pressed = Color(0xFF94002B)
-    val Candy = Color(0xFFFFD6E3)
-    val Border = Color(0xFFE4CAD2)
-    val Error = Color(0xFF800823)
-    val Wash = Color(0xFFF3EAEE)
+    val Paper = Color(0xFFF8FAF7)
+    val Ink = Color(0xFF162820)
+    val Muted = Color(0xFF616269)
+    val Pine = Color(0xFF335E52)
+    val Pressed = Color(0xFF24473D)
+    val Mint = Color(0xFFDFEBE4)
+    val Border = Color(0xFFCBD6CF)
+    val Error = Color(0xFF842F3E)
+    val Wash = Color(0xFFEDF3F0)
+    /** Bottom bar, selected tile and the dark artwork backdrop. */
+    val NavBar = Color(0xFF213F35)
+    val NavSelected = Color(0xFFD8ECE1)
+    val NavSelectedInk = Color(0xFF1A392E)
+    val NavInk = Color(0xFFF7FFF8)
+    val Scene = Color(0xFF17372B)
     // Dark-theme counterparts keeping the same hues with readable contrast.
-    val NightPaper = Color(0xFF1A1214)
-    val NightInk = Color(0xFFF7EEF1)
-    val NightMuted = Color(0xFFC9B6BD)
-    val NightBorder = Color(0xFF4A3439)
-    val NightCandy = Color(0xFF4D1A2A)
-    val NightCherry = Color(0xFFFF5C84)
+    val NightPaper = Color(0xFF0F1B17)
+    val NightInk = Color(0xFFE8F1EC)
+    val NightMuted = Color(0xFFB4BAB7)
+    val NightBorder = Color(0xFF34493F)
+    val NightMint = Color(0xFF24453A)
+    val NightPine = Color(0xFF8FC4B0)
 }
 
-data class CbColors(val paper: Color, val ink: Color, val muted: Color, val accent: Color, val candy: Color, val border: Color, val error: Color, val wash: Color)
+/** accent = pine (brand, eyebrows, selected outlines); mint = selection fill; action = primary button fill. */
+data class CbColors(val paper: Color, val ink: Color, val muted: Color, val accent: Color, val mint: Color, val border: Color, val error: Color, val wash: Color, val action: Color, val onAction: Color)
 
-val LocalCb = staticCompositionLocalOf { CbColors(Cb.Paper, Cb.Ink, Cb.Muted, Cb.Cherry, Cb.Candy, Cb.Border, Cb.Error, Cb.Wash) }
+private val Light = CbColors(Cb.Paper, Cb.Ink, Cb.Muted, Cb.Pine, Cb.Mint, Cb.Border, Cb.Error, Cb.Wash, Cb.Pine, Color.White)
+private val Night = CbColors(Cb.NightPaper, Cb.NightInk, Cb.NightMuted, Cb.NightPine, Cb.NightMint, Cb.NightBorder, Color(0xFFF0A3B0), Color(0xFF17251F), Cb.NightPine, Cb.NightPaper)
+
+val LocalCb = staticCompositionLocalOf { Light }
 
 /** Tabular digits for every amount and comparison. */
 val Tabular = "tnum"
@@ -54,12 +64,11 @@ object CbType {
 @Composable
 fun CheblerTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val cb = if (dark) CbColors(Cb.NightPaper, Cb.NightInk, Cb.NightMuted, Cb.NightCherry, Cb.NightCandy, Cb.NightBorder, Color(0xFFFF8FA6), Color(0xFF2A1D21))
-    else CbColors(Cb.Paper, Cb.Ink, Cb.Muted, Cb.Cherry, Cb.Candy, Cb.Border, Cb.Error, Cb.Wash)
-    val scheme = if (dark) darkColorScheme(primary = Cb.NightInk, onPrimary = Cb.NightPaper, secondary = Cb.NightCherry, background = Cb.NightPaper,
-        surface = Cb.NightPaper, onBackground = Cb.NightInk, onSurface = Cb.NightInk, error = cb.error, outline = Cb.NightBorder)
-    else lightColorScheme(primary = Cb.Ink, onPrimary = Cb.Paper, secondary = Cb.Cherry, background = Cb.Paper, surface = Cb.Paper,
-        onBackground = Cb.Ink, onSurface = Cb.Ink, error = Cb.Error, outline = Cb.Border, surfaceVariant = Cb.Wash)
+    val cb = if (dark) Night else Light
+    val scheme = if (dark) darkColorScheme(primary = cb.action, onPrimary = cb.onAction, secondary = cb.accent, background = cb.paper,
+        surface = cb.paper, onBackground = cb.ink, onSurface = cb.ink, error = cb.error, outline = cb.border, surfaceVariant = cb.wash)
+    else lightColorScheme(primary = cb.action, onPrimary = cb.onAction, secondary = cb.accent, background = cb.paper, surface = cb.paper,
+        onBackground = cb.ink, onSurface = cb.ink, error = cb.error, outline = cb.border, surfaceVariant = cb.wash)
     androidx.compose.runtime.CompositionLocalProvider(LocalCb provides cb) {
         MaterialTheme(colorScheme = scheme, typography = Typography(bodyLarge = CbType.body, bodyMedium = CbType.small), content = content)
     }
