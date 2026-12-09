@@ -15,7 +15,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import app.chebler.ui.BottomBar
+import app.chebler.ui.Dest
+import app.chebler.ui.ScenariosScreen
+import app.chebler.ui.Tab
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +58,8 @@ import java.net.URLEncoder
 
 object Routes {
     const val INBOX = "inbox"
+    const val WORKROOM = "workroom"
+    const val SCENARIOS = "scenarios"
     const val OPEN = "open"
     const val NEW_OFFER = "offer/new"
     const val SETTINGS = "settings"
@@ -77,8 +90,18 @@ class MainActivity : ComponentActivity() {
                     route(nav, i)
                     incoming.value = null
                 }
-                Box(Modifier.fillMaxSize().background(LocalCb.current.paper).safeDrawingPadding().imePadding()) {
-                    AppNav(nav, app, this@MainActivity, reduceMotion)
+                val entry by nav.currentBackStackEntryAsState()
+                Column(Modifier.fillMaxSize().background(LocalCb.current.paper)) {
+                    Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
+                        AppNav(nav, app, this@MainActivity, reduceMotion)
+                    }
+                    BottomBar(Dest.of(entry?.destination?.route)) { d ->
+                        nav.navigate(d.route) {
+                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                 }
                 SeekerConnectDialogs(app.graph.walletDialogs)
             }
@@ -124,7 +147,9 @@ private fun AppNav(nav: NavHostController, app: AppViewModel, host: ComponentAct
         popEnterTransition = { fadeIn(tween(dur)) },
         popExitTransition = { fadeOut(tween(dur)) },
     ) {
-        composable(Routes.INBOX) { InboxScreen(app, s, host, nav) }
+        composable(Routes.INBOX) { InboxScreen(app, s, host, nav, Tab.Offers) }
+        composable(Routes.WORKROOM) { InboxScreen(app, s, host, nav, Tab.Workroom) }
+        composable(Routes.SCENARIOS) { ScenariosScreen(app, nav) }
         composable(Routes.OPEN) { OpenByAddressScreen(app, nav) }
         composable(Routes.SETTINGS) { SettingsScreen(app, s, host, nav) }
         composable(Routes.NEW_OFFER) { NewOfferScreen(app, s, host, nav) }

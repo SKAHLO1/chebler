@@ -1,0 +1,71 @@
+[
+  {
+    "scenario": "approved-claim",
+    "agreement": "5nkxG7GAHNTk8cwD1QA32pYv5f6fWFjecufmT8gjnw4s",
+    "outcome": "ClaimedStable",
+    "steps": [
+      "reviewer consents",
+      "sponsor funds both reserves",
+      "contributor accepts",
+      "contributor submits delivery",
+      "sponsor approves",
+      "contributor claims stablecoin"
+    ],
+    "finalSignature": "45hzv6hxFAxN3i7q6gUWmGoMaAcBY7hR8f6s64hqTwQNJYoyTJ8NEzBnKcVMukCZ8TuEjsEUpQTSzCXAVXKPyeqK"
+  },
+  {
+    "scenario": "silent-sponsor",
+    "agreement": "EWZefZecUHo12ddQhgVwZpdRffrHJNJLcJMxRdMs16bY",
+    "outcome": "ClaimedProject",
+    "steps": [
+      "reviewer consents",
+      "sponsor funds both reserves",
+      "contributor accepts",
+      "contributor submits delivery",
+      "contributor claims project (silent)"
+    ],
+    "finalSignature": "5a5HL6GyEa7h6CKsX3GsNtZW3WwVuDoi5MxjQdD6BQD3mc28YLtAFSCJqxMmy9uvKcgxWjUj6jVSmygg9EWDXoSM"
+  },
+  {
+    "scenario": "disputed-job",
+    "agreement": "GX6wytTXms2YHGdBM96Gz6NPQ5nok2wrC68BKEhivAhR",
+    "outcome": "ClaimedProject",
+    "steps": [
+      "reviewer consents",
+      "sponsor funds both reserves",
+      "contributor accepts",
+      "contributor submits delivery",
+      "sponsor opens dispute",
+      "reviewer rules for contributor",
+      "contributor claims project"
+    ],
+    "finalSignature": "UBuWRJWpawNc9UHxhwWTwqCjhVeMpbvjoEEL1qnTEhESEzZbofrZwfQMvh77ZgVjvuQ7EPQHPGnxaDFK13iUY3h"
+  },
+  {
+    "scenario": "reviewer-timeout",
+    "agreement": "NtYMpajJDumZzwCfckR44Lr7L2KTwQC3EVX4oWHeh4P",
+    "outcome": "FallbackPaid",
+    "steps": [
+      "reviewer consents",
+      "sponsor funds both reserves",
+      "contributor accepts",
+      "contributor submits delivery",
+      "sponsor opens dispute",
+      "anyone executes fallback"
+    ],
+    "finalSignature": "K7HuhAZQhgGeHRWd11eqSqUeLLtRLfYCKcAu1kDmMiaqMaPefvJmqoZcuAmf6DWbX657A59Z7kn34iEGGY9Qvq2"
+  },
+  {
+    "scenario": "cancel",
+    "agreement": "i8tCiydrPKX2TWqPPU5kSaWg8n9LKnFbevk5mmZhH4i",
+    "outcome": "MutuallyCancelled",
+    "steps": [
+      "reviewer consents",
+      "sponsor funds both reserves",
+      "contributor accepts",
+      "sponsor approves cancel",
+      "contributor approves cancel"
+    ],
+    "finalSignature": "xKEMHLuRd76M7NtG43EtfZLwrTMjq2pbGAbX8STN8xKxmYw6VbCzGdyGKEzZ4ewjftXqGTcd3RHwJHpbTp6e6nf"
+  }
+]

@@ -87,21 +87,33 @@ class InboxViewModel : ViewModel() {
     }
 }
 
+enum class Tab { Offers, Workroom }
+
+/** Offers: drafts and funded offers awaiting acceptance. Workroom: accepted agreements through settlement. */
 @Composable
-fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: NavHostController) {
+fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: NavHostController, tab: Tab = Tab.Offers) {
     val vm: InboxViewModel = viewModel()
     val st by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(s.wallet, s.session) { vm.load(app) }
     val nowSec = System.currentTimeMillis() / 1000
     val list = rememberLazyListState()
+    val isOffer = { i: InboxItem -> i.agreement == null || i.agreement.effectiveState(nowSec) == AgreementState.Funded }
+    val mine = st.items.filter { if (tab == Tab.Offers) isOffer(it) else !isOffer(it) }
     LazyColumn(Modifier.fillMaxSize(), state = list) {
         item { BrandBar(app.graph.config.cluster) { nav.navigate(Routes.SETTINGS) } }
         item {
             Screen {
-                Eyebrow("Offer inbox")
-                Heading("Work paid in tokens, with a funded stablecoin alternative.")
+                if (tab == Tab.Offers) {
+                    Eyebrow(if (s.wallet == null) "Offer inbox" else "Your workspace")
+                    Heading("Your offers")
+                    Scene(Art.Escrow, "Devnet · test assets", "Paid in tokens, with a funded stablecoin choice")
+                } else {
+                    Eyebrow("Onchain agreements")
+                    Heading("Workroom")
+                    Scene(Art.Escrow, "Solana escrow", "Milestones, review and settlement")
+                }
                 if (s.wallet == null) {
-                    Muted("Inspect offers without a wallet. Connect when you are ready to act.")
+                    Muted("Inspect offers and agreements without a wallet. Connect when you are ready to act.")
                     Primary("Connect wallet", busy = s.busy) { app.connect(host) }
                 } else Muted("Signed in as ${shortAddress(s.wallet)} on ${app.graph.config.cluster}.")
                 s.message?.let { Note(it, NoteKind.Warning) }
@@ -109,17 +121,20 @@ fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: Na
                     Note("Pending ${p.summary}: ${shortAddress(p.signature)}. Checking chain before anything is rebuilt.")
                 }
                 st.note?.let { Note(it) }
-                NavRow(R.drawable.cb_plus, "New offer", "Sponsor a job with both reserves") { nav.navigate(Routes.NEW_OFFER) }
+                if (tab == Tab.Offers) NavRow(R.drawable.cb_plus, "New offer", "Sponsor a job with both reserves") { nav.navigate(Routes.NEW_OFFER) }
                 NavRow(R.drawable.cb_arrow, "Open agreement by address", "Works without the index") { nav.navigate(Routes.OPEN) }
                 NavRow(R.drawable.cb_refresh, "Refresh", if (st.loading) "Reading chain…" else "Re-read chain state") { vm.load(app) }
             }
         }
-        val groups = listOf(
-            "Needs you" to st.items.filter { it.agreement != null && it.agreement.actions(it.role, nowSec).isNotEmpty() && it.role != null },
-            "Reviewer desk" to st.items.filter { it.role == Role.Reviewer && (it.agreement?.actions(it.role, nowSec)?.isEmpty() != false) },
-            "Sponsoring" to st.items.filter { it.role == Role.Sponsor && it.agreement?.actions(Role.Sponsor, nowSec)?.isEmpty() != false },
-            "Contributing" to st.items.filter { it.role == Role.Contributor && it.agreement?.actions(Role.Contributor, nowSec)?.isEmpty() != false },
-            "Other agreements" to st.items.filter { it.role == null },
+        val groups = if (tab == Tab.Offers) listOf(
+            "Needs you" to mine.filter { it.agreement != null && it.role != null && it.agreement.actions(it.role, nowSec).isNotEmpty() },
+            "Drafts and funded offers" to mine.filter { it.agreement == null || it.role == null || it.agreement.actions(it.role, nowSec).isEmpty() },
+        ) else listOf(
+            "Needs you" to mine.filter { it.agreement != null && it.role != null && it.agreement.actions(it.role, nowSec).isNotEmpty() },
+            "Reviewer desk" to mine.filter { it.role == Role.Reviewer && (it.agreement?.actions(it.role, nowSec)?.isEmpty() != false) },
+            "Sponsoring" to mine.filter { it.role == Role.Sponsor && it.agreement?.actions(Role.Sponsor, nowSec)?.isEmpty() != false },
+            "Contributing" to mine.filter { it.role == Role.Contributor && it.agreement?.actions(Role.Contributor, nowSec)?.isEmpty() != false },
+            "Other agreements" to mine.filter { it.role == null },
         )
         groups.forEach { (title, rows) ->
             if (rows.isNotEmpty()) {
@@ -127,8 +142,66 @@ fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: Na
                 items(rows, key = { title + it.address }) { r -> Screen { InboxRow(app, r, nowSec, nav) } }
             }
         }
-        if (st.items.isEmpty() && !st.loading) item { Screen { Muted("No agreements yet. Open one by address, accept a shared offer, or create a new offer.") } }
+        if (mine.isEmpty() && !st.loading) item {
+            Screen {
+                Muted(if (tab == Tab.Offers) "No offers yet. Accept a shared offer, create a new one, or open an agreement by address."
+                else "No accepted agreements yet. Recorded devnet examples are under Scenarios.")
+            }
+        }
     }
+}
+
+data class RecordedScenario(val scenario: String, val agreement: String, val outcome: String, val steps: List<String>)
+
+private val scenarioCopy = mapOf(
+    "approved-claim" to ("Approved claim" to "Sponsor approves; contributor takes the stablecoin"),
+    "silent-sponsor" to ("Silent sponsor" to "Review window lapses; contributor claims"),
+    "disputed-job" to ("Disputed job" to "Reviewer rules for the contributor"),
+    "reviewer-timeout" to ("Reviewer timeout" to "No ruling; anyone executes the fallback split"),
+    "cancel" to ("Mutual cancellation" to "Both parties approve; reserves return"),
+)
+
+/** Recorded devnet agreements. Opening one reads its current state live from chain; nothing here is illustrative. */
+@Composable
+fun ScenariosScreen(app: AppViewModel, nav: NavHostController) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val recorded = remember {
+        runCatching {
+            org.json.JSONArray(ctx.assets.open("scenarios.json").bufferedReader().readText()).objects().map {
+                RecordedScenario(it.getString("scenario"), it.getString("agreement"), it.getString("outcome"),
+                    it.getJSONArray("steps").let { a -> List(a.length()) { i -> a.getString(i) } })
+            }
+        }.getOrDefault(emptyList())
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        item { BrandBar(app.graph.config.cluster) { nav.navigate(Routes.SETTINGS) } }
+        item {
+            Screen {
+                Eyebrow("Devnet examples")
+                Heading("Explore an agreement")
+                Scene(Art.Escrow, "Recorded on devnet", "Real agreements, read live from chain")
+                Muted("Each example was run end to end with separate sponsor, contributor and reviewer wallets on test assets. Open one to see its state, timeline and transfers.")
+                NavRow(R.drawable.cb_arrow, "Open agreement by address", "Paste any agreement account") { nav.navigate(Routes.OPEN) }
+                Section("Scenarios")
+            }
+        }
+        items(recorded, key = { it.agreement }) { r ->
+            val (title, sub) = scenarioCopy[r.scenario] ?: (r.scenario to r.outcome)
+            Screen {
+                NavRow(iconForScenario(r.scenario), title, "$sub · ${r.steps.size} signed steps", shortAddress(r.agreement)) {
+                    nav.navigate(Routes.agreement(r.agreement))
+                }
+            }
+        }
+        if (recorded.isEmpty()) item { Screen { Muted("No recorded scenarios are bundled with this build.") } }
+    }
+}
+
+private fun iconForScenario(name: String) = when (name) {
+    "disputed-job" -> R.drawable.cb_scales
+    "reviewer-timeout" -> R.drawable.cb_clock
+    "cancel" -> R.drawable.cb_back
+    else -> R.drawable.cb_check
 }
 
 @Composable
@@ -175,6 +248,7 @@ fun OpenByAddressScreen(app: AppViewModel, nav: NavHostController) {
         Screen {
             Eyebrow("Recovery")
             Heading("Open agreement by address")
+            Scene(Art.Escrow, "Onchain agreement", "Read straight from devnet")
             Muted("Reads the agreement account directly from Solana ${app.graph.config.cluster} using the program's IDL layout. No index or sign-in needed.")
             Field("Agreement address", text, { text = it.trim(); err = null }, error = err, mono = true)
             Primary("Open") {
@@ -210,6 +284,7 @@ fun SettingsScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
         Screen {
             Eyebrow("Wallet and settings")
             Heading("Account")
+            Scene(Art.Escrow, "Wallet approval", "You sign every action yourself")
             Stat("Wallet", s.wallet?.let(::shortAddress) ?: "Not connected")
             Stat("API session", when { !app.graph.api.configured -> "Chain-only build"; s.session != null -> "Signed in"; else -> "Not signed in" })
             Stat("Network", "Solana ${cfg.cluster}")
