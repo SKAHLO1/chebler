@@ -97,11 +97,11 @@ fun OfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, offerId
     val cfg = app.graph.config
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
-        Screen {
-            Eyebrow("Terms and funding")
-            if (st.loading) { Note("Loading offer…"); return@Screen }
-            st.error?.let { Note(it, NoteKind.Error); if (s.wallet == null) Primary("Connect wallet") { app.connect(host) }; return@Screen }
-            val v = st.latest ?: return@Screen
+        Overview("Terms and funding", "Agreement terms", Art.Payout, caption = "Two funded choices")
+        Sheet {
+            if (st.loading) { Note("Loading offer…"); return@Sheet }
+            st.error?.let { Note(it, NoteKind.Error); if (s.wallet == null) Primary("Connect wallet") { app.connect(host) }; return@Sheet }
+            val v = st.latest ?: return@Sheet
             val t = v.terms
             val pSym = cfg.mapping(t.projectMint)?.symbol ?: "project"
             val sSym = cfg.mapping(t.stableMint)?.symbol ?: "stable"
@@ -113,7 +113,7 @@ fun OfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, offerId
                 Primary("Open workroom") { nav.navigate(Routes.agreement(st.agreement!!)) }
             }
             Voucher("Funded alternative · devnet", "${Units.format(Units.parseBase(t.projectAmount), pDec)} $pSym or ${Units.format(Units.parseBase(t.stableAmount), sDec)} $sSym",
-                "v${v.version} · ${v.hash.take(8)}", "test assets", art = Art.Payout)
+                "v${v.version} · ${v.hash.take(8)}", "test assets")
             Section("Terms (version ${v.version} of ${st.versions.size})")
             Stat("Sponsor", label(t.sponsor, me))
             Stat("Contributor", label(t.contributor, me))
@@ -134,7 +134,7 @@ fun OfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, offerId
                 st.versions.forEach { ov -> Stat("v${ov.version}${ov.author?.let { " by ${shortAddress(it)}" } ?: ""}", "${Units.format(Units.parseBase(ov.terms.stableAmount), sDec)} $sSym · ${ov.hash.take(8)}") }
             }
             MarketPanel(st.projectMarket)
-            if (st.funded) return@Screen
+            if (st.funded) return@Sheet
             when (me) {
                 t.reviewer -> {
                     Section("Consent to review")
@@ -241,12 +241,10 @@ fun NewOfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
     val scope = rememberCoroutineScope()
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
-        Screen {
-            Eyebrow("New offer · sponsor")
-            Heading("Offer tokens with a funded stablecoin alternative")
-            Scene(Art.Payout, "Agreement terms", "Two funded choices")
-            if (pm == null || sm == null) { Note("Test mints are not configured in this build. Run the devnet seed script.", NoteKind.Error); return@Screen }
-            if (s.wallet == null) { Primary("Connect wallet", busy = s.busy) { app.connect(host) }; return@Screen }
+        Overview("New offer · sponsor", "Agreement terms", Art.Payout, caption = "Offer tokens with a funded stablecoin alternative")
+        Sheet {
+            if (pm == null || sm == null) { Note("Test mints are not configured in this build. Run the devnet seed script.", NoteKind.Error); return@Sheet }
+            if (s.wallet == null) { Primary("Connect wallet", busy = s.busy) { app.connect(host) }; return@Sheet }
             val pa = runCatching { Units.toBase(project, pm.decimals) }
             val sa = runCatching { Units.toBase(stable, sm.decimals) }
             val fa = runCatching { Units.toBase(fallback, sm.decimals) }

@@ -104,15 +104,24 @@ fun AgreementScreen(app: AppViewModel, s: AppState, host: ComponentActivity, pda
     val nowSec = System.currentTimeMillis() / 1000
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
-        Screen {
-            if (st.loading && st.agreement == null) { Note("Reading the agreement from Solana ${cfg.cluster}…"); return@Screen }
+        val head = st.agreement
+        val headRole = head?.roleOf(s.wallet?.let(Pubkey::parseOrNull))
+        Overview(
+            eyebrow = when (headRole) { Role.Reviewer -> "Reviewer desk"; Role.Contributor -> "Contributor workroom"; Role.Sponsor -> "Sponsor workroom"; null -> "Agreement · devnet" },
+            title = when { head != null -> stateLabel(head, nowSec); st.notFound -> "No agreement here"; else -> "Agreement" },
+            art = if (head != null && (head.state == AgreementState.Closed || head.effectiveState(nowSec) == AgreementState.Claimable)) Art.Payout else Art.Escrow,
+            value = head?.let { Units.format(it.stableAmount, it.stableDecimals) },
+            unit = head?.let { cfg.mapping(it.stableMint.base58)?.symbol ?: "stable" },
+            caption = head?.let { "or ${Units.format(it.projectAmount, it.projectDecimals)} ${cfg.mapping(it.projectMint.base58)?.symbol ?: "project"}" },
+        )
+        Sheet {
+            if (st.loading && st.agreement == null) { Note("Reading the agreement from Solana ${cfg.cluster}…"); return@Sheet }
             if (st.notFound) {
-                Heading("No agreement at this address")
                 Muted("Nothing is funded at ${shortAddress(pda)} on ${cfg.cluster}. Drafts live offchain until the sponsor funds both reserves.")
                 Secondary("Refresh") { vm.load(app, pda) }
-                return@Screen
+                return@Sheet
             }
-            val a = st.agreement ?: run { Note(st.error ?: "Unavailable", NoteKind.Error); Secondary("Retry") { vm.load(app, pda) }; return@Screen }
+            val a = st.agreement ?: run { Note(st.error ?: "Unavailable", NoteKind.Error); Secondary("Retry") { vm.load(app, pda) }; return@Sheet }
             st.cachedAtMs?.let { Note("Offline copy, ${ageText(it, System.currentTimeMillis())}. Actions are disabled until chain is reachable.", NoteKind.Warning) }
             val me = s.wallet?.let(Pubkey::parseOrNull)
             val role = a.roleOf(me)
@@ -120,11 +129,8 @@ fun AgreementScreen(app: AppViewModel, s: AppState, host: ComponentActivity, pda
             val sSym = cfg.mapping(a.stableMint.base58)?.symbol ?: "stable"
             val pAmt = "${Units.format(a.projectAmount, a.projectDecimals)} $pSym"
             val sAmt = "${Units.format(a.stableAmount, a.stableDecimals)} $sSym"
-            Eyebrow(when (role) { Role.Reviewer -> "Reviewer desk"; Role.Contributor -> "Contributor workroom"; Role.Sponsor -> "Sponsor workroom"; null -> "Agreement" })
-            Heading(stateLabel(a, nowSec))
             Voucher(if (a.state == AgreementState.Closed) "Settled · devnet" else "Funded alternative · devnet", "$pAmt or $sAmt",
-                shortAddress(a.address.base58), "v${a.version} · nonce ${a.stateNonce}",
-                art = if (a.state == AgreementState.Closed || a.effectiveState(nowSec) == AgreementState.Claimable) Art.Payout else Art.Escrow)
+                shortAddress(a.address.base58), "v${a.version} · nonce ${a.stateNonce}")
             ExplorerLink("View account on Explorer (devnet)", cfg.explorerAddress(a.address.base58))
             Stat("Your role", role?.name ?: if (me == null) "Connect a wallet to act" else "Not a party (view only)")
             a.nextDeadline()?.let { (l, t) -> Stat(l, "${whenText(t)} · ${relative(t, nowSec)}") }
@@ -141,9 +147,9 @@ fun AgreementScreen(app: AppViewModel, s: AppState, host: ComponentActivity, pda
                 Stat("Outcome", a.outcome.name)
                 Payouts(a, pSym, sSym)
                 ExplorerLink("Settlement account history", cfg.explorerAddress(a.address.base58))
-                return@Screen
+                return@Sheet
             }
-            if (me == null) { Primary("Connect wallet", busy = s.busy) { app.connect(host) }; return@Screen }
+            if (me == null) { Primary("Connect wallet", busy = s.busy) { app.connect(host) }; return@Sheet }
 
             val actions = if (st.cachedAtMs != null) emptyList() else a.actions(role, nowSec)
             val hasClaim = ActionKind.ClaimProject in actions

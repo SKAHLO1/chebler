@@ -9,6 +9,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -102,16 +105,19 @@ fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: Na
     LazyColumn(Modifier.fillMaxSize(), state = list) {
         item { BrandBar(app.graph.config.cluster) { nav.navigate(Routes.SETTINGS) } }
         item {
-            Screen {
-                if (tab == Tab.Offers) {
-                    Eyebrow(if (s.wallet == null) "Offer inbox" else "Your workspace")
-                    Heading("Your offers")
-                    Scene(Art.Escrow, "Devnet · test assets", "Paid in tokens, with a funded stablecoin choice")
-                } else {
-                    Eyebrow("Onchain agreements")
-                    Heading("Workroom")
-                    Scene(Art.Escrow, "Solana escrow", "Milestones, review and settlement")
+            if (tab == Tab.Offers) {
+                Overview(if (s.wallet == null) "Offer inbox" else "Contributor workspace", "Your offers", Art.Escrow,
+                    caption = "Paid in tokens, with a funded stablecoin choice")
+                Row(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Shortcut(R.drawable.cb_file, "Inspect", Modifier.weight(1f)) { nav.navigate(Routes.import("")) }
+                    Shortcut(R.drawable.cb_scales, "Terms", Modifier.weight(1f)) { nav.navigate(Routes.NEW_OFFER) }
+                    Shortcut(R.drawable.cb_work, "Workroom", Modifier.weight(1f)) { nav.navigate(Routes.WORKROOM) { launchSingleTop = true } }
                 }
+            } else Overview("Onchain agreements", "Workroom", Art.Escrow, caption = "Milestones, review and settlement")
+        }
+        item {
+            Screen(Modifier.sheetPart(top = true)) {
+                Section(if (tab == Tab.Offers) "Agreement desk" else "Your agreements")
                 if (s.wallet == null) {
                     Muted("Inspect offers and agreements without a wallet. Connect when you are ready to act.")
                     Primary("Connect wallet", busy = s.busy) { app.connect(host) }
@@ -138,16 +144,17 @@ fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: Na
         )
         groups.forEach { (title, rows) ->
             if (rows.isNotEmpty()) {
-                item { Screen { Section(title) } }
-                items(rows, key = { title + it.address }) { r -> Screen { InboxRow(app, r, nowSec, nav) } }
+                item { Screen(Modifier.sheetPart()) { Section(title) } }
+                items(rows, key = { title + it.address }) { r -> Screen(Modifier.sheetPart()) { InboxRow(app, r, nowSec, nav) } }
             }
         }
         if (mine.isEmpty() && !st.loading) item {
-            Screen {
+            Screen(Modifier.sheetPart()) {
                 Muted(if (tab == Tab.Offers) "No offers yet. Accept a shared offer, create a new one, or open an agreement by address."
                 else "No accepted agreements yet. Recorded devnet examples are under Scenarios.")
             }
         }
+        item { SheetEnd() }
     }
 }
 
@@ -175,11 +182,9 @@ fun ScenariosScreen(app: AppViewModel, nav: NavHostController) {
     }
     LazyColumn(Modifier.fillMaxSize()) {
         item { BrandBar(app.graph.config.cluster) { nav.navigate(Routes.SETTINGS) } }
+        item { Overview("Devnet examples", "Explore an agreement", Art.Escrow, caption = "Real agreements, read live from chain") }
         item {
-            Screen {
-                Eyebrow("Devnet examples")
-                Heading("Explore an agreement")
-                Scene(Art.Escrow, "Recorded on devnet", "Real agreements, read live from chain")
+            Screen(Modifier.sheetPart(top = true)) {
                 Muted("Each example was run end to end with separate sponsor, contributor and reviewer wallets on test assets. Open one to see its state, timeline and transfers.")
                 NavRow(R.drawable.cb_arrow, "Open agreement by address", "Paste any agreement account") { nav.navigate(Routes.OPEN) }
                 Section("Scenarios")
@@ -187,13 +192,14 @@ fun ScenariosScreen(app: AppViewModel, nav: NavHostController) {
         }
         items(recorded, key = { it.agreement }) { r ->
             val (title, sub) = scenarioCopy[r.scenario] ?: (r.scenario to r.outcome)
-            Screen {
+            Screen(Modifier.sheetPart()) {
                 NavRow(iconForScenario(r.scenario), title, "$sub · ${r.steps.size} signed steps", shortAddress(r.agreement)) {
                     nav.navigate(Routes.agreement(r.agreement))
                 }
             }
         }
-        if (recorded.isEmpty()) item { Screen { Muted("No recorded scenarios are bundled with this build.") } }
+        if (recorded.isEmpty()) item { Screen(Modifier.sheetPart()) { Muted("No recorded scenarios are bundled with this build.") } }
+        item { SheetEnd() }
     }
 }
 
@@ -245,10 +251,8 @@ fun OpenByAddressScreen(app: AppViewModel, nav: NavHostController) {
     var err by remember { mutableStateOf<String?>(null) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
-        Screen {
-            Eyebrow("Recovery")
-            Heading("Open agreement by address")
-            Scene(Art.Escrow, "Onchain agreement", "Read straight from devnet")
+        Overview("Recovery", "Open agreement by address", Art.Escrow, caption = "Read straight from devnet")
+        Sheet {
             Muted("Reads the agreement account directly from Solana ${app.graph.config.cluster} using the program's IDL layout. No index or sign-in needed.")
             Field("Agreement address", text, { text = it.trim(); err = null }, error = err, mono = true)
             Primary("Open") {
@@ -281,10 +285,8 @@ fun SettingsScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
     }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
-        Screen {
-            Eyebrow("Wallet and settings")
-            Heading("Account")
-            Scene(Art.Escrow, "Wallet approval", "You sign every action yourself")
+        Overview("Wallet and settings", "Account", Art.Escrow, caption = "You sign every action yourself")
+        Sheet {
             Stat("Wallet", s.wallet?.let(::shortAddress) ?: "Not connected")
             Stat("API session", when { !app.graph.api.configured -> "Chain-only build"; s.session != null -> "Signed in"; else -> "Not signed in" })
             Stat("Network", "Solana ${cfg.cluster}")

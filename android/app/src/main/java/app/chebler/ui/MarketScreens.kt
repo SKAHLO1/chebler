@@ -147,10 +147,10 @@ fun InspectScreen(app: AppViewModel, mint: String, amount: String, nav: NavHostC
     val decimals = m?.decimals ?: view?.json?.optJSONObject("identity")?.optInt("decimals", -1)?.takeIf { it >= 0 }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
-        Screen {
-            Eyebrow("Offer inspection")
-            Heading("Inspect an offer")
-            Scene(Art.Market, "Project-token offer", if (decimals != null) "${Units.format(BigInteger(amount), decimals)} ${m?.symbol ?: "tokens"}" else "$amount base units")
+        Overview("Offer inspection", "Inspect an offer", Art.Market,
+            value = if (decimals != null) Units.format(BigInteger(amount), decimals) else amount,
+            unit = if (decimals != null) m?.symbol ?: "tokens" else "base units", caption = "Project-token offer")
+        Sheet {
             Stat("Mint", shortAddress(mint))
             Stat("Quantity (base units)", amount)
             Secondary("Copy mint address") { clip.setText(AnnotatedString(mint)) }
@@ -204,10 +204,8 @@ fun ImportScreen(app: AppViewModel, text: String, nav: NavHostController) {
     val base = runCatching { decimals?.let { Units.toBase(qty, it) } }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
-        Screen {
-            Eyebrow("Imported draft")
-            Heading("Confirm what was shared")
-            Scene(Art.Market, "Market data", "Confirm the exact mint before inspecting")
+        Overview("Imported draft", "Confirm what was shared", Art.Market, caption = "Check the exact mint before inspecting")
+        Sheet {
             Note("Shared text is untrusted. A ticker is not an identity; confirm the exact mint address and quantity.", NoteKind.Warning)
             Text(text.take(500), style = CbType.mono, color = LocalCb.current.muted, modifier = Modifier.padding(vertical = 8.dp))
             Field("Mint address", mint, { mint = it.trim() }, supporting = if (candidates.size > 1) "${candidates.size} addresses found in the text" else null, mono = true)

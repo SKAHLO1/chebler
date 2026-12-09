@@ -40,10 +40,9 @@ fun ReceiptScreen(app: AppViewModel, sig: String, pda: String, nav: NavHostContr
     }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
-        Screen {
-            Eyebrow("Settlement receipt · devnet")
-            Scene(Art.Payout, "Settlement", "Payment record")
-            Heading(when (status) { "confirmed", "finalized" -> "Confirmed"; null -> "Checking…"; else -> status!!.replaceFirstChar { it.uppercase() } })
+        Overview("Settlement receipt · devnet", when (status) { "confirmed", "finalized" -> "Confirmed"; null -> "Checking…"; else -> status!!.replaceFirstChar { it.uppercase() } },
+            Art.Payout, caption = "Payment record")
+        Sheet {
             Stat("Network", "Solana ${cfg.cluster} · test assets, no monetary value")
             Stat("Status (from RPC)", status ?: "checking…")
             Stat("Signature", shortAddress(sig))
