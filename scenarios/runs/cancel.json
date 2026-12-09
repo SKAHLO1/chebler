@@ -1,0 +1,97 @@
+{
+  "scenario": "cancel",
+  "cluster": "devnet",
+  "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+  "agreement": "i8tCiydrPKX2TWqPPU5kSaWg8n9LKnFbevk5mmZhH4i",
+  "agreementExplorer": "https://explorer.solana.com/address/i8tCiydrPKX2TWqPPU5kSaWg8n9LKnFbevk5mmZhH4i?cluster=devnet",
+  "parties": {
+    "sponsor": "3JWZuV2MxKiK7fEY6pyPy8SR7Y7qAKg94zGfF5KXKadn",
+    "contributor": "HDyrbCAFR4MHJuFJCe7dXRZayEn5RHXSt1Fn7LQLs1Qv",
+    "reviewer": "FLNWKfLuuBnRYxArNH4pLXuh7cfRYnzUT4nxXoiS8f5N"
+  },
+  "terms": {
+    "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+    "offerId": "136d765fc19db7662a37a254133b3010",
+    "sponsor": "3JWZuV2MxKiK7fEY6pyPy8SR7Y7qAKg94zGfF5KXKadn",
+    "contributor": "HDyrbCAFR4MHJuFJCe7dXRZayEn5RHXSt1Fn7LQLs1Qv",
+    "reviewer": "FLNWKfLuuBnRYxArNH4pLXuh7cfRYnzUT4nxXoiS8f5N",
+    "projectMint": "D4owENzwbuCvPxPpEnqwDqZofV3Xq9B9NHB3rhgVSARZ",
+    "stableMint": "AU4ZhqVB8aLni4Z61VGB3nWW4aaZfphVG6MnFNrb1Atm",
+    "projectAmount": "10000000000",
+    "stableAmount": "600000000",
+    "fallbackStableAmount": "250000000",
+    "acceptDeadline": "1796778104",
+    "deliverDeadline": "1796779304",
+    "reviewDuration": "60",
+    "disputeDuration": "60",
+    "evidencePolicyHash": "a95c31ac3648b604b866e0b42d2c061ab0b6f9551021779f33b9983a00e4f921"
+  },
+  "termsHash": "8da5d58d8e433e71e6a2aa3816a57bdd808f435a91b3de67b7587cc71057cda7",
+  "steps": [
+    {
+      "step": "reviewer consents",
+      "signer": "FLNWKfLuuBnRYxArNH4pLXuh7cfRYnzUT4nxXoiS8f5N",
+      "signature": "Drjft3Gn2bbN8Ujbs56PUkydVZSqeitacYCcwd6T13N4NSmCzQmZHNxCzozfwbw8j7jXgFihmrKFMweoFPB5Rd2",
+      "explorer": "https://explorer.solana.com/tx/Drjft3Gn2bbN8Ujbs56PUkydVZSqeitacYCcwd6T13N4NSmCzQmZHNxCzozfwbw8j7jXgFihmrKFMweoFPB5Rd2?cluster=devnet"
+    },
+    {
+      "step": "sponsor funds both reserves",
+      "signer": "3JWZuV2MxKiK7fEY6pyPy8SR7Y7qAKg94zGfF5KXKadn",
+      "signature": "4P5mxoFUmGtyPCes2u4U5Q5asg843JkzoPS8yxAubmyzQMuEr8gnGgH93WzmoToBJaNnFCsxhVSH7GctUQmKCFR5",
+      "explorer": "https://explorer.solana.com/tx/4P5mxoFUmGtyPCes2u4U5Q5asg843JkzoPS8yxAubmyzQMuEr8gnGgH93WzmoToBJaNnFCsxhVSH7GctUQmKCFR5?cluster=devnet"
+    },
+    {
+      "step": "contributor accepts",
+      "signer": "HDyrbCAFR4MHJuFJCe7dXRZayEn5RHXSt1Fn7LQLs1Qv",
+      "signature": "AubRRF6iBZSsG1Y4YeZptf7xFeUbCfs8ifYA9PCqqbazZtF3yvAJ2mQaQC3kuN5HBR7ik7YvEBQnbtjGHruMQFa",
+      "explorer": "https://explorer.solana.com/tx/AubRRF6iBZSsG1Y4YeZptf7xFeUbCfs8ifYA9PCqqbazZtF3yvAJ2mQaQC3kuN5HBR7ik7YvEBQnbtjGHruMQFa?cluster=devnet"
+    },
+    {
+      "step": "sponsor approves cancel",
+      "signer": "3JWZuV2MxKiK7fEY6pyPy8SR7Y7qAKg94zGfF5KXKadn",
+      "signature": "kpuiUKYnv9NHcaV9jjcUjM2978QVjYPULTcvo8j1hn5tcqHhhgujhudQDwxMqr6v2HbnyykgAWuuAooV7nZ3WzT",
+      "explorer": "https://explorer.solana.com/tx/kpuiUKYnv9NHcaV9jjcUjM2978QVjYPULTcvo8j1hn5tcqHhhgujhudQDwxMqr6v2HbnyykgAWuuAooV7nZ3WzT?cluster=devnet"
+    },
+    {
+      "step": "contributor approves cancel",
+      "signer": "HDyrbCAFR4MHJuFJCe7dXRZayEn5RHXSt1Fn7LQLs1Qv",
+      "signature": "xKEMHLuRd76M7NtG43EtfZLwrTMjq2pbGAbX8STN8xKxmYw6VbCzGdyGKEzZ4ewjftXqGTcd3RHwJHpbTp6e6nf",
+      "explorer": "https://explorer.solana.com/tx/xKEMHLuRd76M7NtG43EtfZLwrTMjq2pbGAbX8STN8xKxmYw6VbCzGdyGKEzZ4ewjftXqGTcd3RHwJHpbTp6e6nf?cluster=devnet"
+    }
+  ],
+  "finalState": "Closed",
+  "outcome": "MutuallyCancelled",
+  "paid": {
+    "projectToContributor": "0",
+    "stableToContributor": "0",
+    "projectToSponsor": "10000000000",
+    "stableToSponsor": "600000000",
+    "surplusProjectToSponsor": "0",
+    "surplusStableToSponsor": "0"
+  },
+  "settledSlot": "531008863",
+  "balances": {
+    "before": {
+      "sponsor": {
+        "tJUP": "20000000000",
+        "tUSDC": "2150000000"
+      },
+      "contributor": {
+        "tJUP": "20000000000",
+        "tUSDC": "850000000"
+      }
+    },
+    "after": {
+      "sponsor": {
+        "tJUP": "20000000000",
+        "tUSDC": "2150000000"
+      },
+      "contributor": {
+        "tJUP": "20000000000",
+        "tUSDC": "850000000"
+      }
+    }
+  },
+  "note": "Test assets on devnet; no monetary value.",
+  "recordedAt": "2026-12-09T00:51:51.220Z"
+}

@@ -1,0 +1,103 @@
+{
+  "scenario": "reviewer-timeout",
+  "cluster": "devnet",
+  "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+  "agreement": "NtYMpajJDumZzwCfckR44Lr7L2KTwQC3EVX4oWHeh4P",
+  "agreementExplorer": "https://explorer.solana.com/address/NtYMpajJDumZzwCfckR44Lr7L2KTwQC3EVX4oWHeh4P?cluster=devnet",
+  "parties": {
+    "sponsor": "3JWZuV2MxKiK7fEY6pyPy8SR7Y7qAKg94zGfF5KXKadn",
+    "contributor": "HDyrbCAFR4MHJuFJCe7dXRZayEn5RHXSt1Fn7LQLs1Qv",
+    "reviewer": "FLNWKfLuuBnRYxArNH4pLXuh7cfRYnzUT4nxXoiS8f5N"
+  },
+  "terms": {
+    "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+    "offerId": "d9a2d7f2096b40b3039e60d1d740bdf6",
+    "sponsor": "3JWZuV2MxKiK7fEY6pyPy8SR7Y7qAKg94zGfF5KXKadn",
+    "contributor": "HDyrbCAFR4MHJuFJCe7dXRZayEn5RHXSt1Fn7LQLs1Qv",
+    "reviewer": "FLNWKfLuuBnRYxArNH4pLXuh7cfRYnzUT4nxXoiS8f5N",
+    "projectMint": "D4owENzwbuCvPxPpEnqwDqZofV3Xq9B9NHB3rhgVSARZ",
+    "stableMint": "AU4ZhqVB8aLni4Z61VGB3nWW4aaZfphVG6MnFNrb1Atm",
+    "projectAmount": "10000000000",
+    "stableAmount": "600000000",
+    "fallbackStableAmount": "250000000",
+    "acceptDeadline": "1796778018",
+    "deliverDeadline": "1796779218",
+    "reviewDuration": "60",
+    "disputeDuration": "60",
+    "evidencePolicyHash": "a95c31ac3648b604b866e0b42d2c061ab0b6f9551021779f33b9983a00e4f921"
+  },
+  "termsHash": "b0e05cc020aadeceffe341067b7a0d7d86ffc762ece7dcd1a32954ad888140c8",
+  "steps": [
+    {
+      "step": "reviewer consents",
+      "signer": "FLNWKfLuuBnRYxArNH4pLXuh7cfRYnzUT4nxXoiS8f5N",
+      "signature": "2gqUymvBteYbaTmNsu1QnthydoHwwfQGjiWnon6JnELg6zpCoRHdkbEeunKrfG2puvmuvT8jHm6W7kx5Q47PQ6wa",
+      "explorer": "https://explorer.solana.com/tx/2gqUymvBteYbaTmNsu1QnthydoHwwfQGjiWnon6JnELg6zpCoRHdkbEeunKrfG2puvmuvT8jHm6W7kx5Q47PQ6wa?cluster=devnet"
+    },
+    {
+      "step": "sponsor funds both reserves",
+      "signer": "3JWZuV2MxKiK7fEY6pyPy8SR7Y7qAKg94zGfF5KXKadn",
+      "signature": "2hWdUNf4u9DfSSoMU8BVjxbaSsFuQUz3cD5Bi7xRbYg7wft65asdtJoY2QibUttes5mTGFLZB4j4mXVNsMJR1BVn",
+      "explorer": "https://explorer.solana.com/tx/2hWdUNf4u9DfSSoMU8BVjxbaSsFuQUz3cD5Bi7xRbYg7wft65asdtJoY2QibUttes5mTGFLZB4j4mXVNsMJR1BVn?cluster=devnet"
+    },
+    {
+      "step": "contributor accepts",
+      "signer": "HDyrbCAFR4MHJuFJCe7dXRZayEn5RHXSt1Fn7LQLs1Qv",
+      "signature": "53dzCBsQec6pj2JdZMMq68d9w1Tkh9BDj9Vd1sP5nY26Hk8D9N1MYGVEMZHRJvX544yo3uYMWDRBRnVSghkk4FxS",
+      "explorer": "https://explorer.solana.com/tx/53dzCBsQec6pj2JdZMMq68d9w1Tkh9BDj9Vd1sP5nY26Hk8D9N1MYGVEMZHRJvX544yo3uYMWDRBRnVSghkk4FxS?cluster=devnet"
+    },
+    {
+      "step": "contributor submits delivery",
+      "signer": "HDyrbCAFR4MHJuFJCe7dXRZayEn5RHXSt1Fn7LQLs1Qv",
+      "signature": "2CUVT2RpaoUHfvFzTw31EQrWSRwPU8ukpF74wWfusJT26LcRXx4hFUSfNwF6RDUywKVf2MhymPMnkJHHbLcRtpQQ",
+      "explorer": "https://explorer.solana.com/tx/2CUVT2RpaoUHfvFzTw31EQrWSRwPU8ukpF74wWfusJT26LcRXx4hFUSfNwF6RDUywKVf2MhymPMnkJHHbLcRtpQQ?cluster=devnet"
+    },
+    {
+      "step": "sponsor opens dispute",
+      "signer": "3JWZuV2MxKiK7fEY6pyPy8SR7Y7qAKg94zGfF5KXKadn",
+      "signature": "3kcGk1WrdGvpkawpEN3bP9C3ZGLiNXEjT7Cn7PNNTgPDZ6aZUvZ4exnASzEfxrNY8QVZ9BS2RaEV36KgAvCzaALa",
+      "explorer": "https://explorer.solana.com/tx/3kcGk1WrdGvpkawpEN3bP9C3ZGLiNXEjT7Cn7PNNTgPDZ6aZUvZ4exnASzEfxrNY8QVZ9BS2RaEV36KgAvCzaALa?cluster=devnet"
+    },
+    {
+      "step": "anyone executes fallback",
+      "signer": "HNWHmMooKEc92PwEaR5Dh1ZXB9DLTm4zkwzAvpvNvapq",
+      "signature": "K7HuhAZQhgGeHRWd11eqSqUeLLtRLfYCKcAu1kDmMiaqMaPefvJmqoZcuAmf6DWbX657A59Z7kn34iEGGY9Qvq2",
+      "explorer": "https://explorer.solana.com/tx/K7HuhAZQhgGeHRWd11eqSqUeLLtRLfYCKcAu1kDmMiaqMaPefvJmqoZcuAmf6DWbX657A59Z7kn34iEGGY9Qvq2?cluster=devnet"
+    }
+  ],
+  "finalState": "Closed",
+  "outcome": "FallbackPaid",
+  "paid": {
+    "projectToContributor": "0",
+    "stableToContributor": "250000000",
+    "projectToSponsor": "10000000000",
+    "stableToSponsor": "350000000",
+    "surplusProjectToSponsor": "0",
+    "surplusStableToSponsor": "0"
+  },
+  "settledSlot": "531008776",
+  "balances": {
+    "before": {
+      "sponsor": {
+        "tJUP": "20000000000",
+        "tUSDC": "2400000000"
+      },
+      "contributor": {
+        "tJUP": "20000000000",
+        "tUSDC": "600000000"
+      }
+    },
+    "after": {
+      "sponsor": {
+        "tJUP": "20000000000",
+        "tUSDC": "2150000000"
+      },
+      "contributor": {
+        "tJUP": "20000000000",
+        "tUSDC": "850000000"
+      }
+    }
+  },
+  "note": "Test assets on devnet; no monetary value.",
+  "recordedAt": "2026-12-09T00:51:30.816Z"
+}
