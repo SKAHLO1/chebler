@@ -239,6 +239,22 @@ export function agreementsRouter(deps: Deps): Router {
     res.json({ evidenceId: eid, sha256, status: "uploaded", signed: false });
   }));
 
+  // Members list this agreement's finalized evidence (metadata only, no URLs).
+  // There is no cross-agreement listing.
+  r.get("/:pda/evidence", wrap(async (req, res) => {
+    const pda = String(req.params.pda);
+    const wallet = walletOf(req);
+    const m = await membership(deps, pda);
+    if (!m || !m.members.includes(wallet)) throw new ApiError(404, "not_found", "Agreement not found");
+    const q = await deps.db.collection("agreements").doc(pda).collection("evidence").where("status", "==", "uploaded").limit(50).get();
+    res.json({
+      items: q.docs.map((d) => {
+        const e = d.data();
+        return { evidenceId: e.evidenceId, sha256: e.sha256, purpose: e.purpose, uploader: e.uploader, mimeType: e.mimeType, sizeBytes: e.sizeBytes };
+      }),
+    });
+  }));
+
   r.get("/:pda/evidence/:eid", wrap(async (req, res) => {
     const pda = String(req.params.pda);
     const wallet = walletOf(req);

@@ -237,6 +237,10 @@ describe("evidence: role isolation, failure and retry", () => {
     // reviewer may read assigned evidence; strangers may not
     await request(app).get(`/agreements/${pda}/evidence/${c.evidenceId}`).set(auth("reviewer")).expect(200);
     await request(app).get(`/agreements/${pda}/evidence/${c.evidenceId}`).set(auth("stranger")).expect(404);
+    // members list only this agreement's finalized files; strangers get nothing
+    const list = await request(app).get(`/agreements/${pda}/evidence`).set(auth("reviewer")).expect(200);
+    expect(list.body.items.map((i: { evidenceId: string }) => i.evidenceId)).toEqual([c.evidenceId]);
+    await request(app).get(`/agreements/${pda}/evidence`).set(auth("stranger")).expect(404);
   });
 
   it("refuses actions for the wrong role or state", async () => {
