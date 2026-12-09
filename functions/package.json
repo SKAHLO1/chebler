@@ -2,13 +2,14 @@
   "name": "chebler-functions",
   "private": true,
   "version": "0.1.0",
-  "description": "Chebler Express API on Firebase Functions v2",
+  "description": "Chebler Express API: Firebase Functions v2 or a standalone server",
   "main": "lib/index.js",
   "engines": {
     "node": "22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "start": "node lib/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --project demo-chebler --config ../firebase.json --only firestore,storage,auth \"vitest run --config vitest.rules.config.mts\"",

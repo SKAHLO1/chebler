@@ -13,10 +13,12 @@ import { createApp } from "../../src/app";
 import { memoryTasks, type Deps } from "../../src/deps";
 import { env } from "../../src/config";
 import { accountsCoder } from "../../src/chain/program";
-import { deliverReminder, plannedReminders } from "../../src/tasks/reminders";
+import { deliverReminder, plannedReminders, taskId } from "../../src/tasks/reminders";
 import { readAgreement, indexAgreement } from "../../src/chain/indexer";
 import { purgeExpiredEvidence } from "../../src/tasks/retention";
 import { gcsStore } from "../../src/storage";
+import { firestoreTasks, runDueTasks } from "../../src/tasks/scheduler";
+import { createServer } from "../../src/server";
 
 /**
  * Express API against the Auth, Firestore and Storage emulators.
@@ -294,6 +296,43 @@ describe("index recovery and reminders", () => {
     // state moved on: the next reminder for the old nonce is skipped
     chain.set(pda, { data: await encode(pda, "Closed", { state_nonce: 8 }), slot: 400 });
     expect(await deliverReminder(deps, { ...r, name: `${r.name}-retry` })).toBe("skipped");
+  });
+
+  it("runs Firestore-queued reminders once from the cron endpoint, and only with the secret", async () => {
+    const res = await request(app).post("/offers").set(auth("sponsor")).send(offerBody()).expect(201);
+    const pda = res.body.agreement;
+    await db.collection("users").doc(contributor.publicKey.toBase58()).collection("devices").doc("inst-cron1").set({ token: "fcm-token-cron-0000000000", optedIn: true });
+    chain.set(pda, { data: await encode(pda, "Claimable", { state_nonce: 11 }), slot: 600 });
+    const read = await readAgreement(deps, pda);
+    const [r] = plannedReminders(read.view!);
+    const queue = firestoreTasks(db);
+    const name = taskId(r.name); // the same name indexing schedules, so re-indexing cannot add a second task
+    expect(await queue.enqueue(name, { ...r } as never, new Date(now - 1000))).toBe("created");
+    expect(await queue.enqueue(name, { ...r } as never, new Date(now - 1000))).toBe("exists");
+    const forThis = () => sent.filter((m) => JSON.stringify(m).includes(pda));
+    const secret = "c".repeat(40);
+    const server = createServer({ ...deps, tasks: queue }, secret, app);
+    await request(server).post("/internal/cron").expect(404);
+    sent.length = 0;
+    const tick = await request(server).post("/internal/cron").set("authorization", `Bearer ${secret}`).expect(200);
+    expect(tick.body.tasks.sent).toBeGreaterThanOrEqual(1);
+    expect(forThis().filter((m) => JSON.stringify(m).includes("fcm-token-cron"))).toHaveLength(1);
+    expect((await db.collection("tasks").doc(name).get()).data()).toMatchObject({ status: "done", result: "sent" });
+    // reconciliation re-plans the same reminder; the next tick sends nothing new for this agreement
+    sent.length = 0;
+    await request(server).post("/internal/cron").set("authorization", `Bearer ${secret}`).expect(200);
+    expect(forThis()).toHaveLength(0);
+    // failures back off and stop after five attempts
+    const broken = "cron-broken";
+    await queue.enqueue(broken, { ...r, name: broken, agreement: "not-a-pda" } as never, new Date(now - 1000));
+    const saved = now;
+    try {
+      for (let i = 0; i < 5; i++) {
+        await runDueTasks(deps);
+        now += 60 * 60_000;
+      }
+    } finally { now = saved; }
+    expect((await db.collection("tasks").doc(broken).get()).data()).toMatchObject({ status: "failed", attempts: 5 });
   });
 
   it("deletes evidence files only after the retention period from onchain settlement", async () => {
