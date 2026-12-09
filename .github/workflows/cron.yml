@@ -1,0 +1,23 @@
+# Calls the API's cron endpoint: due reminders, chain reconciliation and
+# evidence retention. Needs repository secret CRON_SECRET (same value as on
+# Render) and repository variable API_BASE_URL, e.g. https://chebler-api.onrender.com
+name: api-cron
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ vars.API_BASE_URL != '' }}
+    steps:
+      - name: Run cron tick
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          # The free instance may be asleep; allow time for a cold start.
+          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors --max-time 120 \
+            -X POST -H "Authorization: Bearer ${CRON_SECRET}" "${API_BASE_URL}/internal/cron" -o /dev/null -w "%{http_code}\n"
