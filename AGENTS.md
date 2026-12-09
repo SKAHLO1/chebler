@@ -37,3 +37,7 @@ Ask the wallet only at explicit connect/sign actions. Every signature preview na
 - Ship setup scripts, .env.example, config reference, test commands, deployment addresses, test mint mappings, screenshots and a concise judge walkthrough. Include three replayable scenarios: approved claim, silent sponsor, disputed job; provide a separate reviewer-timeout example. Time-compress demo windows by setting explicit agreed durations during creation; never bypass the program clock.
 - Verify no real credentials, privileged signing keys or service account files in source, APK, logs or screenshots. Document upgrade authority and evidence retention. Capture real sources and signatures; reserve illustrative amounts for mockups.
 
+
+Bundle cb_escrow.webp, cb_market.webp and cb_payout.webp from drawable-nodpi. Follow Prototype.html for crop, dark text backdrop, and screen mapping. Keep headings, amounts and actions as live accessible text. Full-resolution generated PNG masters are in assets/artwork.
+
+Render the bottom bar in deep pine #213F35. Use cb_nav_offers, cb_nav_workroom and cb_nav_scenarios with the _rest or _selected suffix. Preserve their built-in colors with Compose Icon tint = Color.Unspecified. Use 29 dp artwork inside a minimum 54 dp target, a pale mint selected tile (#D8ECE1), a persistent label, and selectable semantics. Highlight Offers for inspection and terms, Workroom for funding, milestone and settlement, and Scenarios for the example picker. Respect bottom system insets.
