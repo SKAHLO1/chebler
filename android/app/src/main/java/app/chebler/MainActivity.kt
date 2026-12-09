@@ -42,6 +42,7 @@ import app.chebler.ui.ReceiptScreen
 import app.chebler.ui.SettingsScreen
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogs
 import java.net.URLDecoder
+import kotlinx.coroutines.flow.first
 import java.net.URLEncoder
 
 object Routes {
@@ -69,7 +70,13 @@ class MainActivity : ComponentActivity() {
                 val nav = rememberNavController()
                 val reduceMotion = remember { animationsDisabled() }
                 val pendingIntent by incoming
-                LaunchedEffect(pendingIntent) { pendingIntent?.let { route(nav, it); incoming.value = null } }
+                LaunchedEffect(pendingIntent) {
+                    val i = pendingIntent ?: return@LaunchedEffect
+                    // Wait until the graph has its start destination, then route the shared text or link.
+                    androidx.compose.runtime.snapshotFlow { nav.currentBackStackEntry }.first { it != null }
+                    route(nav, i)
+                    incoming.value = null
+                }
                 Box(Modifier.fillMaxSize().background(LocalCb.current.paper).safeDrawingPadding().imePadding()) {
                     AppNav(nav, app, this@MainActivity, reduceMotion)
                 }
