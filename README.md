@@ -8,7 +8,7 @@ Work paid in project tokens, with a funded stablecoin alternative. A sponsor fun
 |---|---|---|
 | Program | `programs/chebler` | Rust, Anchor 1.2.2 (`solana-v4`), Agave 4.4.2 |
 | Program tests | `tests/program-tests` | LiteSVM 0.18.3 |
-| API | `functions/` | TypeScript, Express on Firebase Functions v2 (Node 22) |
+| API | `functions/` | TypeScript, Express (Node 22): standalone server on Render, or Firebase Functions v2 |
 | Rules and indexes | `firebase/` | Firestore, Storage, Hosting |
 | Android app | `android/` | Kotlin, Jetpack Compose, Material 3, Navigation Compose, Seeker Connect (MWA) |
 | Devnet scripts | `scripts/` | `@solana/web3.js` 1.99.0, `@anchor-lang/core` 1.2.2, `@solana/spl-token` 0.4.15 |
@@ -55,8 +55,8 @@ npm --prefix functions ci
 | Suite | Command | Count |
 |---|---|---|
 | Program (LiteSVM) | `cargo build-sbf --manifest-path programs/chebler/Cargo.toml && cargo test --manifest-path tests/program-tests/Cargo.toml` | 35 |
-| API unit | `npm --prefix functions test` | 22 |
-| API + rules on emulators | `npm --prefix functions run test:rules` (needs Firebase CLI and Java) | 19 |
+| API unit | `npm --prefix functions test` | 27 |
+| API + rules on emulators | `npm --prefix functions run test:rules` (needs Firebase CLI and Java) | 20 |
 | Android JVM | `cd android && ./gradlew :app:testDebugUnitTest` | 31 |
 | Android instrumented | `cd android && ./gradlew :app:connectedDebugAndroidTest` (emulator or device) | 4 |
 | Mapping check | `npm --prefix scripts run verify:mappings` | live devnet |
@@ -119,7 +119,7 @@ Scaffolded with `npx solana-mobile@latest create` (CLI 0.6.0, template `kotlin-c
 
 ## Awaiting developer credentials
 
-- **Firebase project** (Blaze) for Functions, Firestore, Storage, Hosting and FCM. Everything is tested on the emulators; deployment steps are in [docs/deployment.md](docs/deployment.md).
+- **Hosting accounts** for the API: a Firebase project on the free Spark plan (Auth, Firestore, FCM, Hosting), a Render web service and a Backblaze B2 bucket, all on free tiers, or a Firebase Blaze project instead. Everything is tested on the emulators; step-by-step setup for both is in [docs/deployment.md](docs/deployment.md).
 - **CoinGecko Analyst API key** for live market data, stored with `firebase functions:secrets:set COINGECKO_API_KEY`.
 - **Release signing key** and its SHA-256 in `firebase/hosting/.well-known/assetlinks.json` for verified app links.
 - **Real-wallet signing on devnet:** the app is built for it; connect-and-sign with a wallet APK has not yet been run end to end.
