@@ -1,0 +1,118 @@
+package app.chebler.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import app.chebler.core.Instruction
+import app.chebler.core.Pubkey
+import app.chebler.core.UnsafeTransaction
+import app.chebler.core.Units
+import app.chebler.core.shortAddress
+import app.chebler.data.AppConfig
+import app.chebler.data.HttpException
+import app.chebler.data.InsufficientFunds
+import app.chebler.data.OfflineException
+import app.chebler.data.Prepared
+import app.chebler.data.TxEngine
+import app.chebler.data.TxPhase
+import app.chebler.wallet.WalletPort
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class SignState(
+    val preparing: Boolean = false,
+    val prepared: Prepared? = null,
+    val expected: Instruction? = null,
+    val phase: TxPhase? = null,
+    val error: String? = null,
+)
+
+/** One controller per screen: prepare → preview → wallet → pending → confirmed / failed. */
+class SignController(private val engine: TxEngine, private val wallet: WalletPort) {
+    val state = MutableStateFlow(SignState())
+
+    fun prepare(host: ComponentActivity, expected: Instruction?, block: suspend () -> Prepared) = host.lifecycleScope.launch {
+        state.value = SignState(preparing = true, expected = expected)
+        try {
+            val p = block()
+            state.update { it.copy(preparing = false, prepared = p) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            state.update { it.copy(preparing = false, error = describe(e)) }
+        }
+    }
+
+    fun confirm(host: ComponentActivity, signer: Pubkey, onConfirmed: (String) -> Unit) {
+        val p = state.value.prepared ?: return
+        // Expired preview: never send a stale blockhash to the wallet.
+        host.lifecycleScope.launch {
+            engine.signAndSend({ wire -> wallet.signTransaction(host, wire) }, signer, p, state.value.expected).collect { ph ->
+                state.update { it.copy(phase = ph) }
+                if (ph is TxPhase.Confirmed) onConfirmed(ph.signature)
+                if (ph is TxPhase.Cancelled) state.update { it.copy(phase = null) }
+            }
+        }
+    }
+
+    fun reset() { state.value = SignState() }
+
+    companion object {
+        fun describe(e: Throwable): String = when (e) {
+            is UnsafeTransaction -> "Refused before signing: ${e.message}"
+            is InsufficientFunds -> e.message ?: "Insufficient funds"
+            is OfflineException -> "You're offline. Nothing was signed; try again when connected."
+            is HttpException -> when (e.code) {
+                "terms_locked" -> "Terms are locked: this agreement is already funded."
+                "evidence_not_ready" -> "Finish uploading the file before signing."
+                else -> e.message
+            }
+            else -> e.message ?: e.toString()
+        }
+    }
+}
+
+/** Preview naming network, program action and every amount, then the phase readout. */
+@Composable
+fun SignPanel(s: SignState, config: AppConfig, onConfirm: () -> Unit, onCancel: () -> Unit, onRetry: () -> Unit) {
+    if (s.preparing) { Note("Reading chain and preparing the transaction…"); return }
+    s.error?.let { Note(it, NoteKind.Error); Secondary("Refresh and try again", onClick = onRetry); return }
+    val p = s.prepared ?: return
+    Column(Modifier.padding(top = 8.dp)) {
+        Section("Signature preview")
+        Stat("Network", "Solana ${p.preview.network} (test assets)")
+        Stat("Program", shortAddress(p.preview.programId))
+        Stat("Action", p.preview.action, emphasize = true)
+        Stat("Agreement", shortAddress(p.preview.agreement))
+        Stat("Fee payer", "${shortAddress(p.preview.feePayer)} (you)")
+        if (p.preview.transfers.isEmpty()) Stat("Token transfers", "None")
+        p.preview.transfers.forEach { t ->
+            val sym = config.mapping(t.mint.base58)?.symbol ?: shortAddress(t.mint.base58)
+            Stat("${t.label} → ${shortAddress(t.to.base58)}", "${Units.format(t.amount, t.decimals)} $sym")
+        }
+        Stat("Built", p.preview.builtBy)
+        p.preview.note?.let { Muted(it) }
+        val phase = s.phase
+        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+            when (phase) {
+                null -> { Primary("Open wallet to sign", onClick = onConfirm); Secondary("Cancel", onClick = onCancel) }
+                TxPhase.Signing -> Note("Waiting for your wallet…")
+                is TxPhase.Pending -> Note("Pending: sent, waiting for devnet confirmation. Signature ${shortAddress(phase.signature)}. You can leave; it is saved on this device.")
+                is TxPhase.Confirmed -> Note("Confirmed on devnet.", NoteKind.Success)
+                TxPhase.Cancelled -> Note("Cancelled in the wallet. Nothing was signed.")
+                is TxPhase.Failed -> { Note("Failed: ${phase.message}", NoteKind.Error); Secondary("Refresh and try again", onClick = onRetry) }
+            }
+        }
+        if (phase == null) Text("Fees are paid in devnet SOL. Amounts are fixed by the program; the wallet shows the same transaction.", style = CbType.small, color = LocalCb.current.muted)
+    }
+}

@@ -1,0 +1,112 @@
+package app.chebler.ui
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
+import app.chebler.CheblerApplication
+import app.chebler.Graph
+import app.chebler.data.PendingTx
+import app.chebler.data.Session
+import app.chebler.data.TxPhase
+import app.chebler.wallet.WalletResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class AppState(
+    val wallet: String? = null,
+    val session: Session? = null,
+    val busy: Boolean = false,
+    val message: String? = null,
+    val pending: List<PendingTx> = emptyList(),
+    val lastPhases: Map<String, TxPhase> = emptyMap(),
+    val notificationsOptIn: Boolean = false,
+)
+
+/** Wallet connection, wallet-bound session and recovery of signatures saved before process death. */
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    val graph: Graph = (app as CheblerApplication).graph
+    private val _s = MutableStateFlow(AppState(notificationsOptIn = graph.prefs.get("notifications") == "on"))
+    val state: StateFlow<AppState> = _s.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            graph.wallet.address.collect { addr ->
+                val prev = _s.value.wallet
+                // Wallet switch: drop the old session; the next protected action reauthenticates.
+                _s.update { it.copy(wallet = addr, session = addr?.let { a -> graph.sessions.current(a) }.takeIf { addr == prev || prev == null }) }
+                if (addr != null && _s.value.session == null) refreshSessionSilently(addr)
+            }
+        }
+        viewModelScope.launch { graph.wallet.restore() }
+        resumePending()
+    }
+
+    private fun refreshSessionSilently(addr: String) = viewModelScope.launch {
+        if (!graph.api.configured) return@launch
+        val s = runCatching { graph.sessions.silent(addr) }.getOrNull()
+        if (_s.value.wallet == addr) _s.update { it.copy(session = s) }
+    }
+
+    /** Re-follow every signature that was saved but not yet confirmed (process death, offline). */
+    fun resumePending() {
+        val list = graph.pending.all()
+        _s.update { it.copy(pending = list) }
+        list.forEach { p ->
+            viewModelScope.launch {
+                graph.tx.track(p).collect { ph -> _s.update { it.copy(lastPhases = it.lastPhases + (p.signature to ph), pending = graph.pending.all()) } }
+            }
+        }
+    }
+
+    fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
+        _s.update { it.copy(busy = true, message = null) }
+        when (val r = graph.wallet.connect(host)) {
+            is WalletResult.Ok -> _s.update { it.copy(message = null) }
+            WalletResult.Cancelled -> Unit
+            is WalletResult.Declined -> _s.update { it.copy(message = r.message) }
+            is WalletResult.Failed -> _s.update { it.copy(message = r.message) }
+        }
+        _s.update { it.copy(busy = false) }
+    }
+
+    /** Explicit sign-in: the wallet signs a one-time server challenge for this address only. */
+    suspend fun ensureSession(host: ComponentActivity): Session? {
+        val addr = _s.value.wallet ?: return null
+        _s.value.session?.takeIf { it.wallet == addr && it.expiresAtMs > System.currentTimeMillis() + 60_000 }?.let { return it }
+        graph.sessions.silent(addr)?.let { s -> _s.update { it.copy(session = s) }; return s }
+        if (!graph.api.configured) return null
+        return try {
+            when (val r = graph.sessions.signIn(host, graph.wallet, addr)) {
+                is WalletResult.Ok -> r.value.also { s -> _s.update { it.copy(session = s) } }
+                WalletResult.Cancelled -> null
+                is WalletResult.Declined -> { _s.update { it.copy(message = r.message) }; null }
+                is WalletResult.Failed -> { _s.update { it.copy(message = r.message) }; null }
+            }
+        } catch (e: Exception) {
+            _s.update { it.copy(message = "Sign-in failed: ${e.message}") }
+            null
+        }
+    }
+
+    fun disconnect() = viewModelScope.launch {
+        graph.wallet.disconnect()
+        graph.sessions.forgetAll()
+        _s.update { it.copy(wallet = null, session = null) }
+    }
+
+    /** Opt in or out of reminders; the token is registered only for the signed-in wallet. */
+    fun setNotifications(on: Boolean, host: ComponentActivity) = host.lifecycleScope.launch {
+        graph.prefs.put("notifications", if (on) "on" else "off")
+        _s.update { it.copy(notificationsOptIn = on) }
+        if (!graph.api.configured) return@launch
+        val session = if (on) ensureSession(host) else _s.value.session
+        if (session != null) app.chebler.push.Push.sync(host, graph.api, session, graph.prefs, on)?.let { m -> _s.update { it.copy(message = m) } }
+    }
+
+    fun dismissMessage() = _s.update { it.copy(message = null) }
+}
