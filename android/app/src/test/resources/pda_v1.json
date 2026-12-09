@@ -1,0 +1,120 @@
+{
+  "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
+  "config": "2aJ4ADAn42cAuAaXCrydHf8HW3BQB9BD8TjvxpiGajbw",
+  "cases": [
+    {
+      "sponsor": "4KTGAY3hpDRAm6n8xEuPkiDqAiJPDjMU3Hzi8Q35EcTZ",
+      "reviewer": "Fcdt9rRvnKBgGYQKwt4feUTBmfqem7beZ62HWAnL8ct8",
+      "mint": "345pmRxihz9AxapL4bzVMzgBXx2GPQLqHbu9wtHMLqLC",
+      "offerId": "2ef84faff253de920c381a3cfb5c486c",
+      "agreement": "C2QSwwfGkSFzppF236HeKr3XHR8hpEQdFmRiRgDotnwa",
+      "consent": "3BBavHziM7NF9vsyA9QupJrAtY5qPnxfNnuZVFY1shZ8",
+      "sponsorAta": "HF8fcuFG7QcbDSwN1qBC5X1yJnp6YGDqpvEaVyVfJgBw",
+      "vaultAta": "FVxkuSdiacwD9Loq1yh96WND8BiE8osGGLzdsoccc32V"
+    },
+    {
+      "sponsor": "7kh3YtAC4h4p7DgvbMtZrDpcZfmLCTyZkfKJC1UaySSS",
+      "reviewer": "EfVo2kMMgtxtsQN5oeBgAtNELKcFYThY4LnGa3LQerPo",
+      "mint": "BrLQwt5jTWY1pDkTV74G2o47joyphuhPhYYGcFmCdQS5",
+      "offerId": "eeab782d266be49d56d0803a8c6c732a",
+      "agreement": "AVgU1CEXZkZaV62gNdRj7RBdYjPAaPRYLDsk98VZQzJs",
+      "consent": "5gRNMiNBCNXhU9RisEwAN4RuwiX7iLUGtyGKh82c89LW",
+      "sponsorAta": "9wFAGUB96jkJpvwLAu9eDs2wpjw1PuL8QSydAZhWQ4DF",
+      "vaultAta": "7ihkrrwUyjShFqTUdy86JReV7PTiMpKwGbCf2ug4v75a"
+    },
+    {
+      "sponsor": "GBuKpkk5powDceMGSejhwrpdqVVxGcAVxTyHA5RecWKy",
+      "reviewer": "6JPmi57vA5K1AzEv3mXQykxZwTV4ZjnFVXE3Ekd1ZpLK",
+      "mint": "GKoV646EcnXsUqGpWmLLnvPDNvVNLWh2H44RLL83corL",
+      "offerId": "39a8061f2bbf49209be91e29fc26c4e3",
+      "agreement": "6BLXx18WpmvguT26MyB94wYc6fHb9kHcbxbH688qY43X",
+      "consent": "5p2KGbf71anZ8q3yvs1nUH7VeunZDvcmFLQEptJGxPo2",
+      "sponsorAta": "G1dUoUmMzae2tLQYMWpcAaYciCtMu6wSovf3y7vhF4Fa",
+      "vaultAta": "3mM6qWsnbyh6Ah6m5j2UqpexNK6SLQH3YXhg438XpPw8"
+    },
+    {
+      "sponsor": "FYYax8MxLuGRnp2p3rts2iycooK3VhhYXovJ9Qwbd1K6",
+      "reviewer": "DfgmpRHSrfnaH3C7r3FY8RcbF6iMk6qKL9urYPQJhGxr",
+      "mint": "8oqhCc7EvrJSWHNQLVchMX4bBL1DAs8NxqKct1LHuUoB",
+      "offerId": "1c7fc46fa0f35c5f02ea13d7e3ba31c7",
+      "agreement": "HU1RZ8en1ZzbsLv45Ff34sPV7uEZCffJQvprJ4qFRLwf",
+      "consent": "zo47PVxpR11FJGZBe2c9hr5wSoxKcoAGVaWpUWW7hF4",
+      "sponsorAta": "HYdV4okU37MUxXpMB2hspuTn2UknNAe58AsLdfN21zaq",
+      "vaultAta": "5Mw98xFQsk1TLZuEkYW1baQNGkerxoHGv8ZSCD2a74cr"
+    },
+    {
+      "sponsor": "ECYUWRL2zxNeRsU8z4zEdzaEXKRpA8xsJ7WChzvKtQvM",
+      "reviewer": "G8issTHeVRe9i2cTTry3WBg74BvX3eMSw2KApBBwmnfJ",
+      "mint": "9jmJxEWNHraxF3SuYqwPpk3LpiD5LGdAktiuhboS2ydi",
+      "offerId": "d6e92896d2de9d2d6f8a144975783a56",
+      "agreement": "9beVEdYsrnXJjjhGBBYL8znVZdELDxszbo3NebiBCj7N",
+      "consent": "9SAq2XKgWgnyNxLfd3TurJQTnLeJ3yonP7SEYuZnc3cD",
+      "sponsorAta": "9sgSsEjqyds8sMohyy2srtEWKjQbnweikVNbibZ3YnzA",
+      "vaultAta": "FNn81sZSr6UZhqE4ZQM7h2qWF3mG46VJ7FtLvwL2ARoV"
+    },
+    {
+      "sponsor": "9LY6kJEBwjPobQGg3Js8GCUN65UZcxiWpm7rwvY4UxwH",
+      "reviewer": "DMjLRqan6v5pdP3d23PhSriJFymgmkQqAY6WjFkQi8ba",
+      "mint": "4jDkfELQBZ963EraDEo95jCFx6EDbwH2AdGpL2XuLFN3",
+      "offerId": "79eb0f5a5c6f65cbebce8bf40e170b49",
+      "agreement": "C72UvxUtyvda9ksN1NqvrMfPNcsmFiP1782xYbMS8zj1",
+      "consent": "9Sg8NdPY1QzHFZapmG9LxuoYESgQsVYUd1ZE4mb416vs",
+      "sponsorAta": "5aAvDQoG3JAbFEQB3hxCooYC8EXv6VLnKXXnuTSX9uJQ",
+      "vaultAta": "DGMgQV1DefdypJ74q5VSjsKcCf33C5qKrSskr2abXh8p"
+    }
+  ],
+  "instructionDiscriminators": {
+    "accept": "419646d885066b04",
+    "submit": "58a666b5a27faa30",
+    "approve": "454ad9247375614c",
+    "open_dispute": "8919637717dfa12a",
+    "rule": "424ef54b6e5388ac",
+    "claim": "3ec6d6c1d59f6cd2",
+    "refund_expired": "7699a4f42880f2fa",
+    "execute_fallback": "917daee0603cb8c7",
+    "withdraw_before_accept": "671f486d863e309e",
+    "approve_cancel": "3384985e492bfde8",
+    "revoke_cancel": "f0b962ecb0b5c66e",
+    "consent_review": "1b2eeeb607a51b4d",
+    "create_and_fund": "51f153b313cba740"
+  },
+  "accountDiscriminators": {
+    "Agreement": "53d4056ee1f9c554",
+    "Config": "9b0caae01efacc82",
+    "ReviewerConsent": "ccac98f4d6a700a4"
+  },
+  "onCurve": [
+    {
+      "key": "Got5vvPkQZbjRC3bLcArjomAHuDDmTfAY8Zmjsbh5MLH",
+      "onCurve": true
+    },
+    {
+      "key": "7dVMfGwqd8jg4i3fS3Z1pFcSVcKRc5vLcy92UXM88HwK",
+      "onCurve": true
+    },
+    {
+      "key": "C2QSwwfGkSFzppF236HeKr3XHR8hpEQdFmRiRgDotnwa",
+      "onCurve": false
+    },
+    {
+      "key": "AVgU1CEXZkZaV62gNdRj7RBdYjPAaPRYLDsk98VZQzJs",
+      "onCurve": false
+    },
+    {
+      "key": "6BLXx18WpmvguT26MyB94wYc6fHb9kHcbxbH688qY43X",
+      "onCurve": false
+    },
+    {
+      "key": "HU1RZ8en1ZzbsLv45Ff34sPV7uEZCffJQvprJ4qFRLwf",
+      "onCurve": false
+    },
+    {
+      "key": "9beVEdYsrnXJjjhGBBYL8znVZdELDxszbo3NebiBCj7N",
+      "onCurve": false
+    },
+    {
+      "key": "C72UvxUtyvda9ksN1NqvrMfPNcsmFiP1782xYbMS8zj1",
+      "onCurve": false
+    }
+  ]
+}

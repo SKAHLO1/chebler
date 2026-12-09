@@ -10,6 +10,8 @@ const copies = [
   ["idl/chebler.json", "android/app/src/main/assets/chebler_idl.json"],
   ["spec/golden/terms_v1.json", "android/app/src/test/resources/terms_v1.json"],
   ["spec/golden/evidence_policy_v1.json", "android/app/src/test/resources/evidence_policy_v1.json"],
+  ["spec/golden/pda_v1.json", "android/app/src/test/resources/pda_v1.json"],
+  ["spec/golden/tx_v1.json", "android/app/src/test/resources/tx_v1.json"],
 ];
 for (const [from, to] of copies) {
   mkdirSync(dirname(join(root, to)), { recursive: true });
