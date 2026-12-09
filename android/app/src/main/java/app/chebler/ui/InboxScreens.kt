@@ -98,7 +98,6 @@ fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: Na
         item { BrandBar(app.graph.config.cluster) { nav.navigate(Routes.SETTINGS) } }
         item {
             Screen {
-                Image(painterResource(R.drawable.cb_wordmark), contentDescription = "Chebler", modifier = Modifier.height(36.dp).padding(top = 6.dp))
                 Eyebrow("Offer inbox")
                 Heading("Work paid in tokens, with a funded stablecoin alternative.")
                 if (s.wallet == null) {
