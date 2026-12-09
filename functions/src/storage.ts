@@ -79,7 +79,7 @@ export function s3ConfigFromEnv(e: NodeJS.ProcessEnv = process.env): S3Config | 
  * reject the SDK's default CRC headers on presigned requests.
  */
 export function s3Store(cfg: S3Config, client = s3Client(cfg)): EvidenceStore {
-  const secs = (expiresAt: number) => Math.max(1, Math.min(7 * 86_400, Math.floor((expiresAt - Date.now()) / 1000)));
+  const secs = (expiresAt: number) => Math.max(1, Math.min(7 * 86_400, Math.ceil((expiresAt - Date.now()) / 1000)));
   return {
     async signedPut(path, contentType, expiresAt) {
       const url = await getSignedUrl(client, new PutObjectCommand({ Bucket: cfg.bucket, Key: path, ContentType: contentType }), {
