@@ -2,6 +2,7 @@
   "indexes": [
     { "collectionGroup": "agreements", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "finalized", "order": "ASCENDING" }, { "fieldPath": "indexedAt", "order": "ASCENDING" }] },
     { "collectionGroup": "agreements", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "evidencePurged", "order": "ASCENDING" }, { "fieldPath": "purgeAfter", "order": "ASCENDING" }] },
+    { "collectionGroup": "tasks", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "at", "order": "ASCENDING" }] },
     { "collectionGroup": "devices", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "optedIn", "order": "ASCENDING" }, { "fieldPath": "updatedAt", "order": "DESCENDING" }] }
   ],
   "fieldOverrides": [

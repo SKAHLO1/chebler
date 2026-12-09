@@ -38,6 +38,7 @@ service cloud.firestore {
     match /marketCache/{doc} { allow read, write: if false; }
     match /marketSnapshots/{doc} { allow read: if signedIn() && resource.data.requestedBy == request.auth.uid; allow write: if false; }
     match /notifications/{doc} { allow read, write: if false; }
+    match /tasks/{doc} { allow read, write: if false; }
     match /receipts/{doc} { allow read, write: if false; }
   }
 }

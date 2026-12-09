@@ -6,7 +6,7 @@ import { getFunctions } from "firebase-admin/functions";
 import { createApp } from "./app";
 import { defaultDeps, type TaskQueue } from "./deps";
 import { deliverReminder, type Reminder } from "./tasks/reminders";
-import { indexAgreement, readAgreement } from "./chain/indexer";
+import { reconcileOpen } from "./tasks/scheduler";
 import { purgeExpiredEvidence } from "./tasks/retention";
 
 /** API credentials live in Secret Manager, never in source or the APK. */
@@ -55,12 +55,7 @@ export const reminder = onTaskDispatched(
 
 /** Reconcile non-terminal and recently settled agreements against finalized chain state. */
 export const reconcile = onSchedule({ region: REGION, schedule: "every 5 minutes", serviceAccount: SERVICE_ACCOUNT }, async () => {
-  const d = deps();
-  const open = await d.db.collection("agreements").where("finalized", "==", false).limit(200).get();
-  for (const doc of open.docs) {
-    const read = await readAgreement(d, doc.id, "finalized").catch(() => null);
-    if (read?.view) await indexAgreement(d, read);
-  }
+  await reconcileOpen(deps());
 });
 
 /** Evidence retention: delete files the retention policy no longer covers. */
