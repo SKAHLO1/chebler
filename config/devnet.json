@@ -6,14 +6,14 @@
   "explorerBase": "https://explorer.solana.com",
   "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
   "configAdmin": "7T6jtaKdY1UDeUvbkVZubJDuU8BPdwgqutcdqMz7GQKS",
-  "configAddress": "",
+  "configAddress": "2aJ4ADAn42cAuAaXCrydHf8HW3BQB9BD8TjvxpiGajbw",
   "authDomain": "chebler.app",
   "mints": [
     {
       "role": "stable",
       "label": "test USDC",
       "symbol": "tUSDC",
-      "devnetMint": "",
+      "devnetMint": "AU4ZhqVB8aLni4Z61VGB3nWW4aaZfphVG6MnFNrb1Atm",
       "decimals": 6,
       "mainnetReference": {
         "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
@@ -25,7 +25,7 @@
       "role": "project",
       "label": "test JUP",
       "symbol": "tJUP",
-      "devnetMint": "",
+      "devnetMint": "D4owENzwbuCvPxPpEnqwDqZofV3Xq9B9NHB3rhgVSARZ",
       "decimals": 6,
       "mainnetReference": {
         "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
@@ -43,6 +43,12 @@
   "evidencePolicy": {
     "retentionDays": 180,
     "maxBytes": "26214400",
-    "mimeTypes": ["application/pdf", "application/zip", "image/png", "image/jpeg", "text/plain"]
+    "mimeTypes": [
+      "application/pdf",
+      "application/zip",
+      "image/png",
+      "image/jpeg",
+      "text/plain"
+    ]
   }
 }
