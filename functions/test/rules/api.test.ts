@@ -14,7 +14,8 @@ import { memoryTasks, type Deps } from "../../src/deps";
 import { env } from "../../src/config";
 import { accountsCoder } from "../../src/chain/program";
 import { deliverReminder, plannedReminders } from "../../src/tasks/reminders";
-import { readAgreement } from "../../src/chain/indexer";
+import { readAgreement, indexAgreement } from "../../src/chain/indexer";
+import { purgeExpiredEvidence } from "../../src/tasks/retention";
 
 /**
  * Express API against the Auth, Firestore and Storage emulators.
@@ -291,5 +292,28 @@ describe("index recovery and reminders", () => {
     // state moved on: the next reminder for the old nonce is skipped
     chain.set(pda, { data: await encode(pda, "Closed", { state_nonce: 8 }), slot: 400 });
     expect(await deliverReminder(deps, { ...r, name: `${r.name}-retry` })).toBe("skipped");
+  });
+
+  it("deletes evidence files only after the retention period from onchain settlement", async () => {
+    const res = await request(app).post("/offers").set(auth("sponsor")).send(offerBody()).expect(201);
+    const pda = res.body.agreement;
+    const path = `agreements/${pda}/evidence/retain01`;
+    await bucket.file(path).save(Buffer.from("delivery"), { contentType: "text/plain" });
+    await db.collection("agreements").doc(pda).collection("evidence").doc("retain01").set({ path, status: "uploaded", sha256: "ab".repeat(32) });
+    const settledAt = Math.floor(now / 1000);
+    chain.set(pda, { data: await encode(pda, "Closed", { state_nonce: 9, settled_at: new BN(settledAt) }), slot: 500 });
+    await indexAgreement(deps, await readAgreement(deps, pda));
+    expect(await purgeExpiredEvidence(deps)).toBe(0);
+    expect((await bucket.file(path).exists())[0]).toBe(true);
+    const saved = now;
+    now = (settledAt + env.evidencePolicy.retentionDays * 86_400 + 1) * 1000;
+    try {
+      expect(await purgeExpiredEvidence(deps)).toBe(1);
+      expect((await bucket.file(path).exists())[0]).toBe(false);
+      const ev = (await db.collection("agreements").doc(pda).collection("evidence").doc("retain01").get()).data()!;
+      expect(ev.status).toBe("deleted");
+      expect(ev.sha256).toBe("ab".repeat(32));
+      expect(await purgeExpiredEvidence(deps)).toBe(0); // idempotent
+    } finally { now = saved; }
   });
 });

@@ -7,6 +7,7 @@ import { createApp } from "./app";
 import { defaultDeps, type TaskQueue } from "./deps";
 import { deliverReminder, type Reminder } from "./tasks/reminders";
 import { indexAgreement, readAgreement } from "./chain/indexer";
+import { purgeExpiredEvidence } from "./tasks/retention";
 
 /** API credentials live in Secret Manager, never in source or the APK. */
 const COINGECKO_API_KEY = defineSecret("COINGECKO_API_KEY");
@@ -60,4 +61,10 @@ export const reconcile = onSchedule({ region: REGION, schedule: "every 5 minutes
     const read = await readAgreement(d, doc.id, "finalized").catch(() => null);
     if (read?.view) await indexAgreement(d, read);
   }
+});
+
+/** Evidence retention: delete files the retention policy no longer covers. */
+export const purgeEvidence = onSchedule({ region: REGION, schedule: "every day 03:00", serviceAccount: SERVICE_ACCOUNT }, async () => {
+  const n = await purgeExpiredEvidence(deps());
+  console.log(`evidence retention: deleted ${n} files`);
 });

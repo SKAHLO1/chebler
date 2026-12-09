@@ -1,6 +1,6 @@
 import { PublicKey, type Commitment } from "@solana/web3.js";
 import type { Deps } from "../deps";
-import { PROGRAM_ID } from "../config";
+import { PROGRAM_ID, env } from "../config";
 import { ApiError } from "../http";
 import { availableActions, decodeAgreement, type AgreementView } from "./program";
 import { scheduleReminders } from "../tasks/reminders";
@@ -64,6 +64,9 @@ export async function indexAgreement(deps: Deps, read: ChainRead, signature?: st
       finalized: read.commitment === "finalized",
       lastSignature: signature ?? (cur.exists ? cur.data()!.lastSignature ?? null : null),
       indexedAt: new Date(deps.now()),
+      // Evidence retention clock starts at onchain settlement time.
+      purgeAfter: v.state === "Closed" && v.settledAt > 0 ? new Date((v.settledAt + env.evidencePolicy.retentionDays * 86_400) * 1000) : null,
+      evidencePurged: cur.exists ? cur.data()!.evidencePurged ?? false : false,
     }, { merge: true });
   });
   const offerRef = deps.db.collection("offers").doc(v.offerId);
