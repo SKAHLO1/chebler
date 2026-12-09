@@ -5,8 +5,7 @@ import { getStorage } from "firebase-admin/storage";
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import { Connection } from "@solana/web3.js";
 import { rpcUrl } from "./config";
-
-type Bucket = ReturnType<ReturnType<typeof getStorage>["bucket"]>;
+import { gcsStore, type EvidenceStore } from "./storage";
 
 export interface TaskQueue {
   /** Enqueue with a deterministic name; duplicates are ignored (idempotent). */
@@ -16,7 +15,7 @@ export interface TaskQueue {
 export interface Deps {
   db: Firestore;
   auth: Auth;
-  bucket: Bucket;
+  evidence: EvidenceStore;
   messaging: Pick<Messaging, "send">;
   connection: Connection;
   fetch: typeof fetch;
@@ -33,7 +32,7 @@ export function defaultDeps(overrides: Partial<Deps> = {}): Deps {
   const d: Deps = {
     db: getFirestore(),
     auth: getAuth(),
-    bucket: getStorage().bucket(),
+    evidence: overrides.evidence ?? gcsStore(getStorage().bucket()),
     messaging: getMessaging(),
     connection: new Connection(rpcUrl(), "confirmed"),
     fetch: globalThis.fetch.bind(globalThis),

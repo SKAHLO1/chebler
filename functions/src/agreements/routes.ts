@@ -20,6 +20,7 @@ import {
 } from "../chain/program";
 import type { Terms } from "../domain/canonical";
 import { parseBaseUnits } from "../domain/units";
+import { evidencePaths } from "../storage";
 
 const zAction = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("consent"), offerVersion: z.number().int().positive(), expiresInSec: z.number().int().min(300).max(env.limits.maxConsentSecs).default(86_400) }),
@@ -196,14 +197,15 @@ export function agreementsRouter(deps: Deps): Router {
     if (parseBaseUnits(body.sizeBytes) > parseBaseUnits(env.evidencePolicy.maxBytes) || body.sizeBytes === "0") throw new ApiError(413, "file_size", "File is empty or exceeds the policy limit");
     const evidenceId = randomBytes(16).toString("hex");
     // Opaque path: no filename or personal text anywhere in storage or chain.
-    const path = `agreements/${pda}/evidence/${evidenceId}`;
+    // The client may only write the staging key; the final key is server-written after verification.
+    const { staging, final: path } = evidencePaths(pda, evidenceId);
     const expires = deps.now() + 15 * 60_000;
-    const [url] = await deps.bucket.file(path).getSignedUrl({ version: "v4", action: "write", expires, contentType: body.mimeType, extensionHeaders: { "x-goog-if-generation-match": "0" } });
+    const { url, headers } = await deps.evidence.signedPut(staging, body.mimeType, expires);
     await deps.db.collection("agreements").doc(pda).collection("evidence").doc(evidenceId).create({
-      evidenceId, path, purpose: body.purpose, uploader: wallet, mimeType: body.mimeType, sizeBytes: body.sizeBytes,
+      evidenceId, path, stagingPath: staging, purpose: body.purpose, uploader: wallet, mimeType: body.mimeType, sizeBytes: body.sizeBytes,
       declaredSha256: body.sha256, sha256: null, status: "staged", createdAt: new Date(deps.now()), retentionDays: env.evidencePolicy.retentionDays,
     });
-    res.status(201).json({ evidenceId, uploadUrl: url, method: "PUT", headers: { "content-type": body.mimeType, "x-goog-if-generation-match": "0" }, expiresAt: new Date(expires).toISOString() });
+    res.status(201).json({ evidenceId, uploadUrl: url, method: "PUT", headers, expiresAt: new Date(expires).toISOString() });
   }));
 
   r.post("/:pda/evidence/:eid/finalize", wrap(async (req, res) => {
@@ -218,23 +220,26 @@ export function agreementsRouter(deps: Deps): Router {
       res.json({ evidenceId: eid, sha256: d.sha256, status: "uploaded", signed: false });
       return;
     }
-    const file = deps.bucket.file(d.path);
-    const [exists] = await file.exists();
-    if (!exists) throw new ApiError(409, "upload_missing", "Upload did not complete; request a new upload and retry");
-    const [meta] = await file.getMetadata();
-    if (String(meta.size) !== d.sizeBytes || meta.contentType !== d.mimeType) {
-      await file.delete().catch(() => undefined);
+    const staging = String(d.stagingPath);
+    const meta = await deps.evidence.stat(staging);
+    if (!meta) throw new ApiError(409, "upload_missing", "Upload did not complete; request a new upload and retry");
+    if (meta.size !== d.sizeBytes || meta.contentType !== d.mimeType) {
+      await deps.evidence.delete(staging).catch(() => undefined);
       await ref.update({ status: "rejected", rejectedReason: "size_or_type_mismatch" });
       throw new ApiError(422, "upload_mismatch", "Uploaded file does not match the declared size or type");
     }
-    const [buf] = await file.download();
+    const buf = await deps.evidence.download(staging);
     const sha256 = createHash("sha256").update(buf).digest("hex");
     if (sha256 !== d.declaredSha256) {
-      await file.delete().catch(() => undefined);
+      await deps.evidence.delete(staging).catch(() => undefined);
       await ref.update({ status: "rejected", rejectedReason: "checksum_mismatch" });
       throw new ApiError(422, "checksum_mismatch", "File checksum does not match; upload again");
     }
-    await ref.update({ sha256, status: "uploaded", uploadedAt: new Date(deps.now()), generation: String(meta.generation) });
+    // Write the verified bytes to the server-only key, so a later PUT to the
+    // staging URL cannot change what the digest refers to.
+    await deps.evidence.put(d.path, buf, d.mimeType);
+    await deps.evidence.delete(staging).catch(() => undefined);
+    await ref.update({ sha256, status: "uploaded", uploadedAt: new Date(deps.now()) });
     // "uploaded" is not "delivered": delivery happens only when the contributor signs `submit`.
     res.json({ evidenceId: eid, sha256, status: "uploaded", signed: false });
   }));
@@ -263,7 +268,7 @@ export function agreementsRouter(deps: Deps): Router {
     const ev = await deps.db.collection("agreements").doc(pda).collection("evidence").doc(String(req.params.eid)).get();
     if (!ev.exists || ev.data()!.status !== "uploaded") throw new ApiError(404, "not_found", "Evidence not found");
     const d = ev.data()!;
-    const [url] = await deps.bucket.file(d.path).getSignedUrl({ version: "v4", action: "read", expires: deps.now() + 10 * 60_000 });
+    const url = await deps.evidence.signedGet(d.path, deps.now() + 10 * 60_000);
     res.json({ evidenceId: d.evidenceId, sha256: d.sha256, mimeType: d.mimeType, sizeBytes: d.sizeBytes, purpose: d.purpose, readUrl: url, expiresInSec: 600 });
   }));
 

@@ -24,7 +24,7 @@ export function fakeDeps(over: Partial<Deps> = {}): Deps {
   return {
     db: fakeDb() as never,
     auth: {} as never,
-    bucket: {} as never,
+    evidence: {} as never,
     messaging: { send: async () => "ok" },
     connection: {} as never,
     fetch: (async () => new Response("{}", { status: 500 })) as never,

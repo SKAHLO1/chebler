@@ -17,7 +17,8 @@ export async function purgeExpiredEvidence(deps: Deps, limit = 100): Promise<num
     for (const e of evidence.docs) {
       const d = e.data();
       if (d.status === "deleted") continue;
-      await deps.bucket.file(d.path).delete({ ignoreNotFound: true });
+      await deps.evidence.delete(d.path);
+      if (d.stagingPath) await deps.evidence.delete(d.stagingPath);
       await e.ref.update({ status: "deleted", deletedAt: new Date(deps.now()) });
       files++;
     }

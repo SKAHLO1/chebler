@@ -16,6 +16,7 @@ import { accountsCoder } from "../../src/chain/program";
 import { deliverReminder, plannedReminders } from "../../src/tasks/reminders";
 import { readAgreement, indexAgreement } from "../../src/chain/indexer";
 import { purgeExpiredEvidence } from "../../src/tasks/retention";
+import { gcsStore } from "../../src/storage";
 
 /**
  * Express API against the Auth, Firestore and Storage emulators.
@@ -53,13 +54,11 @@ const connection = {
 let now = Date.parse("2026-12-09T00:00:00Z");
 const tasks = memoryTasks();
 const sent: unknown[] = [];
-const fakeBucket = Object.assign(Object.create(bucket), {
-  file: (p: string) => Object.assign(bucket.file(p), { getSignedUrl: async () => [`https://storage.test/${p}?sig=x`] }),
-});
+const evidence = { ...gcsStore(bucket), signedPut: async (p: string, ct: string) => ({ url: `https://storage.test/${p}?sig=x`, headers: { "content-type": ct } }), signedGet: async (p: string) => `https://storage.test/${p}?sig=x` };
 const deps: Deps = {
   db,
   auth: getAuth(),
-  bucket: fakeBucket,
+  evidence,
   messaging: { send: async (m: unknown) => (sent.push(m), "id") },
   connection: connection as never,
   fetch: (async () => new Response("{}", { status: 500 })) as never,
@@ -215,19 +214,22 @@ describe("evidence: role isolation, failure and retry", () => {
   it("distinguishes uploaded from signed delivery and survives failed uploads", async () => {
     // 1. staged but never uploaded
     const a = (await stage("contributor").expect(201)).body;
-    expect(a.uploadUrl).toContain(`agreements/${pda}/evidence/${a.evidenceId}`);
+    expect(a.uploadUrl).toContain(`agreements/${pda}/staging/${a.evidenceId}`);
     expect(a.uploadUrl).not.toMatch(/deliverable/);
     await request(app).post(`/agreements/${pda}/evidence/${a.evidenceId}/finalize`).set(auth("contributor")).expect(409);
     // 2. corrupted upload
     const b = (await stage("contributor").expect(201)).body;
-    await bucket.file(`agreements/${pda}/evidence/${b.evidenceId}`).save(Buffer.from("x".repeat(bytes.length)), { contentType: "application/pdf" });
+    await bucket.file(`agreements/${pda}/staging/${b.evidenceId}`).save(Buffer.from("x".repeat(bytes.length)), { contentType: "application/pdf" });
     const bad = await request(app).post(`/agreements/${pda}/evidence/${b.evidenceId}/finalize`).set(auth("contributor")).expect(422);
     expect(bad.body.error.code).toBe("checksum_mismatch");
     // 3. retry succeeds
     const c = (await stage("contributor").expect(201)).body;
-    await bucket.file(`agreements/${pda}/evidence/${c.evidenceId}`).save(bytes, { contentType: "application/pdf" });
+    await bucket.file(`agreements/${pda}/staging/${c.evidenceId}`).save(bytes, { contentType: "application/pdf" });
     const ok = await request(app).post(`/agreements/${pda}/evidence/${c.evidenceId}/finalize`).set(auth("contributor")).expect(200);
     expect(ok.body).toMatchObject({ status: "uploaded", signed: false, sha256: createHash("sha256").update(bytes).digest("hex") });
+    // verified bytes moved to the server-only key; the client-writable staging key is gone
+    expect((await bucket.file(`agreements/${pda}/evidence/${c.evidenceId}`).download())[0].equals(bytes)).toBe(true);
+    expect((await bucket.file(`agreements/${pda}/staging/${c.evidenceId}`).exists())[0]).toBe(false);
     // finalize is idempotent
     await request(app).post(`/agreements/${pda}/evidence/${c.evidenceId}/finalize`).set(auth("contributor")).expect(200);
     // cannot submit with a non-finalized file; can with the finalized one
