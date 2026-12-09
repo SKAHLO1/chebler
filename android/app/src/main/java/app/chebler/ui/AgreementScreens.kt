@@ -103,7 +103,7 @@ fun AgreementScreen(app: AppViewModel, s: AppState, host: ComponentActivity, pda
     val cfg = app.graph.config
     val nowSec = System.currentTimeMillis() / 1000
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        BackBar(nav, "Inbox")
+        BackBar(nav)
         Screen {
             if (st.loading && st.agreement == null) { Note("Reading the agreement from Solana ${cfg.cluster}…"); return@Screen }
             if (st.notFound) {
@@ -123,7 +123,8 @@ fun AgreementScreen(app: AppViewModel, s: AppState, host: ComponentActivity, pda
             Eyebrow(when (role) { Role.Reviewer -> "Reviewer desk"; Role.Contributor -> "Contributor workroom"; Role.Sponsor -> "Sponsor workroom"; null -> "Agreement" })
             Heading(stateLabel(a, nowSec))
             Voucher(if (a.state == AgreementState.Closed) "Settled · devnet" else "Funded alternative · devnet", "$pAmt or $sAmt",
-                shortAddress(a.address.base58), "v${a.version} · nonce ${a.stateNonce}")
+                shortAddress(a.address.base58), "v${a.version} · nonce ${a.stateNonce}",
+                art = if (a.state == AgreementState.Closed || a.effectiveState(nowSec) == AgreementState.Claimable) Art.Payout else Art.Escrow)
             ExplorerLink("View account on Explorer (devnet)", cfg.explorerAddress(a.address.base58))
             Stat("Your role", role?.name ?: if (me == null) "Connect a wallet to act" else "Not a party (view only)")
             a.nextDeadline()?.let { (l, t) -> Stat(l, "${whenText(t)} · ${relative(t, nowSec)}") }

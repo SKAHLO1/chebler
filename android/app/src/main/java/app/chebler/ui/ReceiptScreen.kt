@@ -42,6 +42,7 @@ fun ReceiptScreen(app: AppViewModel, sig: String, pda: String, nav: NavHostContr
         BackBar(nav)
         Screen {
             Eyebrow("Settlement receipt · devnet")
+            Scene(Art.Payout, "Settlement", "Payment record")
             Heading(when (status) { "confirmed", "finalized" -> "Confirmed"; null -> "Checking…"; else -> status!!.replaceFirstChar { it.uppercase() } })
             Stat("Network", "Solana ${cfg.cluster} · test assets, no monetary value")
             Stat("Status (from RPC)", status ?: "checking…")

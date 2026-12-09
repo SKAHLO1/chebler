@@ -148,8 +148,9 @@ fun InspectScreen(app: AppViewModel, mint: String, amount: String, nav: NavHostC
     Column(Modifier.verticalScroll(rememberScrollState())) {
         BackBar(nav)
         Screen {
-            Eyebrow("Inspect an offer")
-            Heading(if (decimals != null) "${Units.format(BigInteger(amount), decimals)} ${m?.symbol ?: "tokens"}" else "$amount base units")
+            Eyebrow("Offer inspection")
+            Heading("Inspect an offer")
+            Scene(Art.Market, "Project-token offer", if (decimals != null) "${Units.format(BigInteger(amount), decimals)} ${m?.symbol ?: "tokens"}" else "$amount base units")
             Stat("Mint", shortAddress(mint))
             Stat("Quantity (base units)", amount)
             Secondary("Copy mint address") { clip.setText(AnnotatedString(mint)) }
@@ -206,6 +207,7 @@ fun ImportScreen(app: AppViewModel, text: String, nav: NavHostController) {
         Screen {
             Eyebrow("Imported draft")
             Heading("Confirm what was shared")
+            Scene(Art.Market, "Market data", "Confirm the exact mint before inspecting")
             Note("Shared text is untrusted. A ticker is not an identity; confirm the exact mint address and quantity.", NoteKind.Warning)
             Text(text.take(500), style = CbType.mono, color = LocalCb.current.muted, modifier = Modifier.padding(vertical = 8.dp))
             Field("Mint address", mint, { mint = it.trim() }, supporting = if (candidates.size > 1) "${candidates.size} addresses found in the text" else null, mono = true)

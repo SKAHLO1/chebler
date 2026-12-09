@@ -96,7 +96,7 @@ fun OfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, offerId
     LaunchedEffect(offerId, s.wallet) { vm.load(app, host, offerId) }
     val cfg = app.graph.config
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        BackBar(nav, "Inbox")
+        BackBar(nav)
         Screen {
             Eyebrow("Terms and funding")
             if (st.loading) { Note("Loading offer…"); return@Screen }
@@ -113,7 +113,7 @@ fun OfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, offerId
                 Primary("Open workroom") { nav.navigate(Routes.agreement(st.agreement!!)) }
             }
             Voucher("Funded alternative · devnet", "${Units.format(Units.parseBase(t.projectAmount), pDec)} $pSym or ${Units.format(Units.parseBase(t.stableAmount), sDec)} $sSym",
-                "v${v.version} · ${v.hash.take(8)}", "test assets")
+                "v${v.version} · ${v.hash.take(8)}", "test assets", art = Art.Payout)
             Section("Terms (version ${v.version} of ${st.versions.size})")
             Stat("Sponsor", label(t.sponsor, me))
             Stat("Contributor", label(t.contributor, me))
@@ -244,6 +244,7 @@ fun NewOfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
         Screen {
             Eyebrow("New offer · sponsor")
             Heading("Offer tokens with a funded stablecoin alternative")
+            Scene(Art.Payout, "Agreement terms", "Two funded choices")
             if (pm == null || sm == null) { Note("Test mints are not configured in this build. Run the devnet seed script.", NoteKind.Error); return@Screen }
             if (s.wallet == null) { Primary("Connect wallet", busy = s.busy) { app.connect(host) }; return@Screen }
             val pa = runCatching { Units.toBase(project, pm.decimals) }
