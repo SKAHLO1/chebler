@@ -17,7 +17,7 @@ import { deliverReminder, plannedReminders, taskId } from "../../src/tasks/remin
 import { readAgreement, indexAgreement } from "../../src/chain/indexer";
 import { purgeExpiredEvidence } from "../../src/tasks/retention";
 import { gcsStore } from "../../src/storage";
-import { firestoreTasks, runDueTasks } from "../../src/tasks/scheduler";
+import { firestoreTasks, purgeExpiredDocs, runDueTasks } from "../../src/tasks/scheduler";
 import { createServer } from "../../src/server";
 
 /**
@@ -333,6 +333,17 @@ describe("index recovery and reminders", () => {
       }
     } finally { now = saved; }
     expect((await db.collection("tasks").doc(broken).get()).data()).toMatchObject({ status: "failed", attempts: 5 });
+  });
+
+  it("removes expired login nonces and cache entries, and keeps live ones", async () => {
+    await db.collection("authNonces").doc("old-nonce-000000001").set({ used: true, expiresAt: new Date(now - 60_000) });
+    await db.collection("authNonces").doc("live-nonce-00000001").set({ used: false, expiresAt: new Date(now + 60_000) });
+    await db.collection("marketCache").doc("old_cache").set({ expiresAt: new Date(now - 1) });
+    expect(await purgeExpiredDocs(deps)).toBeGreaterThanOrEqual(2);
+    expect((await db.collection("authNonces").doc("old-nonce-000000001").get()).exists).toBe(false);
+    expect((await db.collection("marketCache").doc("old_cache").get()).exists).toBe(false);
+    expect((await db.collection("authNonces").doc("live-nonce-00000001").get()).exists).toBe(true);
+    expect(await purgeExpiredDocs(deps)).toBe(0); // idempotent
   });
 
   it("deletes evidence files only after the retention period from onchain settlement", async () => {

@@ -74,10 +74,29 @@ export async function reconcileOpen(deps: Deps, limit = 200): Promise<number> {
   return n;
 }
 
-/** One cron tick: reminders, chain reconciliation, then evidence retention. */
+/**
+ * Deletes expired login nonces and market cache entries. Expiry is enforced in
+ * code when they are read; this only keeps the collections small. It replaces
+ * Firestore TTL policies, which need a billing-enabled project.
+ */
+export async function purgeExpiredDocs(deps: Deps, limit = 300): Promise<number> {
+  let n = 0;
+  for (const name of ["authNonces", "marketCache"]) {
+    const due = await deps.db.collection(name).where("expiresAt", "<=", new Date(deps.now())).limit(limit).get();
+    if (due.empty) continue;
+    const batch = deps.db.batch();
+    due.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    n += due.size;
+  }
+  return n;
+}
+
+/** One cron tick: reminders, chain reconciliation, evidence retention and expired-document cleanup. */
 export async function runCron(deps: Deps) {
   const tasks = await runDueTasks(deps);
   const reconciled = await reconcileOpen(deps);
   const purged = await purgeExpiredEvidence(deps);
-  return { tasks, reconciled, purged };
+  const expired = await purgeExpiredDocs(deps);
+  return { tasks, reconciled, purged, expired };
 }

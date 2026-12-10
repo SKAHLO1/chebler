@@ -5,8 +5,5 @@
     { "collectionGroup": "tasks", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "at", "order": "ASCENDING" }] },
     { "collectionGroup": "devices", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "optedIn", "order": "ASCENDING" }, { "fieldPath": "updatedAt", "order": "DESCENDING" }] }
   ],
-  "fieldOverrides": [
-    { "collectionGroup": "marketCache", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
-    { "collectionGroup": "authNonces", "fieldPath": "expiresAt", "ttl": true, "indexes": [] }
-  ]
+  "fieldOverrides": []
 }

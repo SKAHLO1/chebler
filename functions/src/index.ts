@@ -6,7 +6,7 @@ import { getFunctions } from "firebase-admin/functions";
 import { createApp } from "./app";
 import { defaultDeps, type TaskQueue } from "./deps";
 import { deliverReminder, type Reminder } from "./tasks/reminders";
-import { reconcileOpen } from "./tasks/scheduler";
+import { purgeExpiredDocs, reconcileOpen } from "./tasks/scheduler";
 import { purgeExpiredEvidence } from "./tasks/retention";
 
 /** API credentials live in Secret Manager, never in source or the APK. */
@@ -59,7 +59,8 @@ export const reconcile = onSchedule({ region: REGION, schedule: "every 5 minutes
 });
 
 /** Evidence retention: delete files the retention policy no longer covers. */
-export const purgeEvidence = onSchedule({ region: REGION, schedule: "every day 03:00", serviceAccount: SERVICE_ACCOUNT }, async () => {
+export const purgeEvidence = onSchedule({ region: REGION, schedule: "every 1 hours", serviceAccount: SERVICE_ACCOUNT }, async () => {
   const n = await purgeExpiredEvidence(deps());
-  console.log(`evidence retention: deleted ${n} files`);
+  const expired = await purgeExpiredDocs(deps());
+  console.log(`evidence retention: deleted ${n} files; removed ${expired} expired nonces and cache entries`);
 });
