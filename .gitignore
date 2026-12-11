@@ -33,3 +33,6 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 .firebase/
+
+# Private operator notes (kept locally, not published)
+docs/deployment.md

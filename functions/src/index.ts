@@ -13,7 +13,7 @@ import { purgeExpiredEvidence } from "./tasks/retention";
 const COINGECKO_API_KEY = defineSecret("COINGECKO_API_KEY");
 const QUOTE_API_KEY = defineSecret("QUOTE_API_KEY");
 const REGION = "us-central1";
-const SERVICE_ACCOUNT = process.env.CHEBLER_FUNCTIONS_SA; // least-privilege SA, see docs/deployment.md
+const SERVICE_ACCOUNT = process.env.CHEBLER_FUNCTIONS_SA; // least-privilege service account
 
 const cloudTasks: TaskQueue = {
   async enqueue(name, payload, scheduleAt) {
