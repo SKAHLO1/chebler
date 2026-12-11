@@ -6,6 +6,7 @@ import type { Deps } from "./deps";
 import { env } from "./config";
 import { ApiError, errorHandler, parse, requireWallet, walletOf, wrap, zAddress, zBaseUnits } from "./http";
 import { authRouter } from "./auth/routes";
+import { faucetRouter } from "./faucet/routes";
 import { offersRouter } from "./offers/routes";
 import { agreementsRouter } from "./agreements/routes";
 import { marketView } from "./market/service";
@@ -27,6 +28,7 @@ export function createApp(deps: Deps, mainnet = new Connection(process.env.MAINN
   app.use("/auth", authRouter(deps));
   app.use("/offers", offersRouter(deps));
   app.use("/agreements", agreementsRouter(deps));
+  app.use("/faucet", faucetRouter(deps));
 
   // ------------------------------------------------------------- markets
   const markets = Router();

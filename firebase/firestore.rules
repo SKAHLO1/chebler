@@ -39,6 +39,9 @@ service cloud.firestore {
     match /marketSnapshots/{doc} { allow read: if signedIn() && resource.data.requestedBy == request.auth.uid; allow write: if false; }
     match /notifications/{doc} { allow read, write: if false; }
     match /tasks/{doc} { allow read, write: if false; }
+    // Faucet rate limits are server-only.
+    match /faucetClaims/{doc} { allow read, write: if false; }
+    match /faucetStats/{doc} { allow read, write: if false; }
     match /receipts/{doc} { allow read, write: if false; }
   }
 }

@@ -81,7 +81,7 @@ export async function reconcileOpen(deps: Deps, limit = 200): Promise<number> {
  */
 export async function purgeExpiredDocs(deps: Deps, limit = 300): Promise<number> {
   let n = 0;
-  for (const name of ["authNonces", "marketCache"]) {
+  for (const name of ["authNonces", "marketCache", "faucetStats"]) {
     const due = await deps.db.collection(name).where("expiresAt", "<=", new Date(deps.now())).limit(limit).get();
     if (due.empty) continue;
     const batch = deps.db.batch();

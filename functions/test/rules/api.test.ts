@@ -3,7 +3,9 @@ import request from "supertest";
 import nacl from "tweetnacl";
 import bs58 from "bs58";
 import { createHash } from "node:crypto";
-import { Keypair, PublicKey } from "@solana/web3.js";
+import { Keypair, PublicKey, Transaction } from "@solana/web3.js";
+import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import type { FaucetConfig } from "../../src/faucet/routes";
 import { BN } from "@anchor-lang/core";
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -51,7 +53,22 @@ const connection = {
   async getLatestBlockhash() {
     return { blockhash: Keypair.generate().publicKey.toBase58(), lastValidBlockHeight: 1000 };
   },
+  // Faucet: token balances of the faucet wallet, and the transactions it sends.
+  async getTokenAccountBalance(k: PublicKey) {
+    const amount = faucetBalances.get(k.toBase58());
+    if (amount === undefined) throw new Error("could not find account");
+    return { context: { slot: rpcSlot }, value: { amount: amount.toString(), decimals: 6, uiAmount: null } };
+  },
+  async sendRawTransaction(raw: Buffer) {
+    faucetSent.push(Transaction.from(raw));
+    return bs58.encode(Buffer.alloc(64, faucetSent.length));
+  },
+  async confirmTransaction() {
+    return { context: { slot: rpcSlot }, value: { err: null } };
+  },
 };
+const faucetBalances = new Map<string, bigint>();
+const faucetSent: Transaction[] = [];
 
 let now = Date.parse("2026-12-09T00:00:00Z");
 const tasks = memoryTasks();
@@ -367,5 +384,83 @@ describe("index recovery and reminders", () => {
       expect(ev.sha256).toBe("ab".repeat(32));
       expect(await purgeExpiredEvidence(deps)).toBe(0); // idempotent
     } finally { now = saved; }
+  });
+});
+
+describe("test-token faucet", () => {
+  const signer = Keypair.generate();
+  const faucet: FaucetConfig = { signer, amounts: { project: 20_000n, stable: 1_500n }, cooldownMs: 24 * 3_600_000, hourlyCap: 60 };
+  const source = (mint: string) => getAssociatedTokenAddressSync(new PublicKey(mint), signer.publicKey).toBase58();
+  const fill = (units: bigint) => env.mints.forEach((m) => faucetBalances.set(source(m.devnetMint), units));
+
+  beforeEach(async () => {
+    deps.faucet = faucet;
+    faucetSent.length = 0;
+    fill(10n ** 15n);
+    for (const c of ["faucetClaims", "faucetStats"]) {
+      const all = await db.collection(c).get();
+      await Promise.all(all.docs.map((d) => d.ref.delete()));
+    }
+  });
+
+  it("requires a wallet session", async () => {
+    await request(app).post("/faucet").expect(401);
+    await request(app).get("/faucet").expect(401);
+  });
+
+  it("sends both test tokens to the caller's own token accounts, once per day", async () => {
+    const who = contributor.publicKey;
+    const before = await request(app).get("/faucet").set("authorization", `Bearer ${tokens.contributor}`).expect(200);
+    expect(before.body).toMatchObject({ available: true, nextAt: null, solFaucetUrl: "https://faucet.solana.com" });
+
+    const r = await request(app).post("/faucet").set("authorization", `Bearer ${tokens.contributor}`).expect(200);
+    expect(r.body.explorer).toContain("cluster=devnet");
+    expect(r.body.amounts.map((a: any) => [a.symbol, a.amount]).sort()).toEqual([["tJUP", "20000000000"], ["tUSDC", "1500000000"]]);
+    expect(faucetSent).toHaveLength(1);
+    const tx = faucetSent[0];
+    expect(tx.feePayer!.toBase58()).toBe(signer.publicKey.toBase58());
+    const transfers = tx.instructions.filter((ix) => ix.programId.equals(TOKEN_PROGRAM_ID) && ix.data[0] === 12);
+    expect(transfers).toHaveLength(2);
+    for (const ix of transfers) {
+      const mint = ix.keys[1].pubkey;
+      expect(ix.keys[0].pubkey.toBase58()).toBe(source(mint.toBase58()));
+      expect(ix.keys[2].pubkey.toBase58()).toBe(getAssociatedTokenAddressSync(mint, who, true).toBase58());
+      expect(ix.keys[3].pubkey.toBase58()).toBe(signer.publicKey.toBase58());
+    }
+
+    const again = await request(app).post("/faucet").set("authorization", `Bearer ${tokens.contributor}`).expect(429);
+    expect(again.body.error.code).toBe("faucet_cooldown");
+    const status = await request(app).get("/faucet").set("authorization", `Bearer ${tokens.contributor}`).expect(200);
+    expect(status.body.available).toBe(false);
+    expect(Date.parse(status.body.nextAt)).toBe(now + faucet.cooldownMs);
+    expect(faucetSent).toHaveLength(1);
+
+    now += faucet.cooldownMs;
+    await request(app).post("/faucet").set("authorization", `Bearer ${tokens.contributor}`).expect(200);
+    expect(faucetSent).toHaveLength(2);
+  });
+
+  it("does not charge the daily claim when the faucet is empty", async () => {
+    fill(1n);
+    const r = await request(app).post("/faucet").set("authorization", `Bearer ${tokens.sponsor}`).expect(503);
+    expect(r.body.error.code).toBe("faucet_empty");
+    expect(faucetSent).toHaveLength(0);
+    fill(10n ** 15n);
+    await request(app).post("/faucet").set("authorization", `Bearer ${tokens.sponsor}`).expect(200);
+  });
+
+  it("stops at the hourly cap across wallets", async () => {
+    deps.faucet = { ...faucet, hourlyCap: 1 };
+    await request(app).post("/faucet").set("authorization", `Bearer ${tokens.reviewer}`).expect(200);
+    const r = await request(app).post("/faucet").set("authorization", `Bearer ${tokens.stranger}`).expect(429);
+    expect(r.body.error.code).toBe("faucet_busy");
+  });
+
+  it("reports when the server has no faucet", async () => {
+    deps.faucet = undefined;
+    const r = await request(app).post("/faucet").set("authorization", `Bearer ${tokens.stranger}`).expect(503);
+    expect(r.body.error.code).toBe("faucet_unavailable");
+    const s = await request(app).get("/faucet").set("authorization", `Bearer ${tokens.stranger}`).expect(200);
+    expect(s.body).toMatchObject({ available: false, reason: "not_configured" });
   });
 });

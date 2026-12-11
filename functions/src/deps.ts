@@ -6,6 +6,7 @@ import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import { Connection } from "@solana/web3.js";
 import { rpcUrl } from "./config";
 import { gcsStore, type EvidenceStore } from "./storage";
+import { faucetFromEnv, type FaucetConfig } from "./faucet/routes";
 
 export interface TaskQueue {
   /** Enqueue with a deterministic name; duplicates are ignored (idempotent). */
@@ -22,6 +23,8 @@ export interface Deps {
   now: () => number; // ms
   tasks: TaskQueue;
   secrets: { coingeckoKey: () => string | undefined; quoteKey: () => string | undefined };
+  /** Devnet test-token faucet; undefined when FAUCET_SECRET_KEY is not set. */
+  faucet?: FaucetConfig;
 }
 
 let cached: Deps | undefined;
@@ -39,6 +42,7 @@ export function defaultDeps(overrides: Partial<Deps> = {}): Deps {
     now: () => Date.now(),
     tasks: noopTasks,
     secrets: { coingeckoKey: () => process.env.COINGECKO_API_KEY, quoteKey: () => process.env.QUOTE_API_KEY },
+    faucet: faucetFromEnv(),
     ...overrides,
   };
   if (Object.keys(overrides).length === 0) cached = d;

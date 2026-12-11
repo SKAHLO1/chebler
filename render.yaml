@@ -20,6 +20,9 @@ services:
         sync: false
       - key: QUOTE_API_KEY
         sync: false
+      # Devnet test-token faucet wallet (scripts: npm run faucet:wallet). Unset disables the faucet.
+      - key: FAUCET_SECRET_KEY
+        sync: false
       - key: EVIDENCE_S3_ENDPOINT
         sync: false
       - key: EVIDENCE_S3_REGION
