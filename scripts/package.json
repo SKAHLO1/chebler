@@ -10,6 +10,7 @@
     "scenario": "tsx devnet/scenario.ts",
     "verify:mappings": "tsx devnet/verify-mappings.ts",
     "faucet": "tsx devnet/faucet.ts",
+    "faucet:wallet": "tsx devnet/faucet-wallet.ts",
     "check:secrets": "node check-secrets.mjs"
   },
   "dependencies": {
