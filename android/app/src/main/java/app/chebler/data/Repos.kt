@@ -38,6 +38,25 @@ class SessionManager(private val api: Api, private val store: SessionStore, priv
         }
     }
 
+    /**
+     * Connect the wallet and sign the server challenge in one wallet visit. The challenge is requested
+     * for the address the wallet just approved, inside the same session.
+     */
+    suspend fun connectAndSignIn(host: ComponentActivity, wallet: WalletPort): WalletResult<Session> = lock.withLock {
+        var ch: Api.Challenge? = null
+        when (val r = wallet.connectAndSign(host) { addr -> api.challenge(addr).also { ch = it }.message.toByteArray(Charsets.UTF_8) }) {
+            is WalletResult.Ok -> {
+                val (addr, sig) = r.value
+                val s = api.verify(addr, ch!!.nonce, app.chebler.core.b58(sig), now())
+                store.save(s)
+                WalletResult.Ok(s)
+            }
+            WalletResult.Cancelled -> WalletResult.Cancelled
+            is WalletResult.Declined -> r
+            is WalletResult.Failed -> r
+        }
+    }
+
     fun forgetAll() = store.clearAll()
 }
 
