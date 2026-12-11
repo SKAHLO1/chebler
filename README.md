@@ -1,127 +1,164 @@
 # Chebler
 
-Work paid in project tokens, with a funded stablecoin alternative. A sponsor funds **both** a project-token reserve and a stablecoin reserve into program-controlled vaults; the contributor delivers and then claims exactly one of them. A named reviewer resolves disputes, and every deadline is enforced by the Solana program clock.
+Chebler is an escrow service for paid work on Solana. A sponsor offers a contributor payment in project tokens with a fully funded stablecoin alternative. Both amounts are locked in program-controlled vaults before work starts. When the work is accepted, the contributor claims exactly one of the two, and the other returns to the sponsor. A reviewer named in the terms settles disputes, and every deadline is enforced by the Solana program clock.
 
-**Devnet only. All assets are test tokens with no monetary value.**
+> Chebler currently runs on Solana **devnet**. All assets are test tokens with no monetary value.
 
-| Piece | Path | Stack |
+## How it works
+
+### Roles
+
+| Role | Responsibilities |
+|---|---|
+| **Sponsor** | Writes the offer, funds both reserves, reviews the delivery, and approves or disputes it. |
+| **Contributor** | Negotiates the terms, accepts on chain, delivers the work, and chooses the payout. |
+| **Reviewer** | Consents to review before funding and decides any dispute within the dispute window. |
+
+The three roles must be three different wallets. Each person sees and can sign only the actions available to their role.
+
+### Agreement lifecycle
+
+1. **Offer.** The sponsor drafts the terms:
+   - the contributor and reviewer wallets;
+   - the project-token amount and the stablecoin alternative;
+   - a fallback stablecoin amount;
+   - acceptance and delivery deadlines;
+   - review and dispute windows.
+2. **Negotiation.** The contributor can counter with a stablecoin floor and fallback. Every revision is saved as an immutable, hashed version, and nothing is on chain yet.
+3. **Reviewer consent.** The reviewer signs consent bound to the exact terms hash. Funding is impossible without it.
+4. **Funding.** In one transaction, the sponsor creates the agreement and deposits both reserves into vaults owned by the program. Until the contributor accepts, the sponsor can withdraw both.
+5. **Acceptance.** The contributor accepts the pinned terms on chain before the acceptance deadline.
+6. **Delivery.** The contributor uploads evidence and records its SHA-256 digest on chain before the delivery deadline. This starts the review window.
+7. **Review.** Before the review window closes, the sponsor either approves the delivery or opens a dispute with a recorded reason. If the sponsor does neither, the delivery counts as approved: once the window closes, the contributor can claim.
+8. **Dispute.** The reviewer rules for the contributor, who then claims as usual, or for the sponsor, who gets both reserves back. If the reviewer misses the dispute window, anyone can execute the pre-agreed fallback.
+9. **Settlement.** Each payout moves tokens only to the agreed wallets and closes the agreement in the same transaction. A closed agreement cannot pay out again.
+
+### Outcomes
+
+| Outcome | Contributor receives | Sponsor receives |
 |---|---|---|
-| Program | `programs/chebler` | Rust, Anchor 1.2.2 (`solana-v4`), Agave 4.4.2 |
-| Program tests | `tests/program-tests` | LiteSVM 0.18.3 |
-| API | `functions/` | TypeScript, Express (Node 22): standalone server on Render, or Firebase Functions v2 |
-| Rules and indexes | `firebase/` | Firestore, Storage, Hosting |
-| Android app | `android/` | Kotlin, Jetpack Compose, Material 3, Navigation Compose, Seeker Connect (MWA) |
-| Devnet scripts | `scripts/` | `@solana/web3.js` 1.99.0, `@anchor-lang/core` 1.2.2, `@solana/spl-token` 0.4.15 |
-| Canonical encoding | `spec/` | shared golden vectors for Rust, TS, Kotlin and Python |
+| Claimed project tokens | The project-token reserve | The stablecoin reserve |
+| Claimed stablecoin | The stablecoin reserve | The project-token reserve |
+| Ruled for sponsor | Nothing | Both reserves |
+| Reviewer timed out (fallback) | The fallback stablecoin amount | The rest of the stablecoin reserve and all project tokens |
+| Withdrawn before acceptance | Nothing | Both reserves |
+| Acceptance or delivery deadline expired | Nothing | Both reserves (anyone can trigger the refund) |
+| Mutual cancellation | Nothing | Both reserves |
 
-## Devnet deployment
+Mutual cancellation needs approval from both sponsor and contributor. It is available after acceptance, during review and during a dispute, until the relevant window closes. Each approval is tied to the agreement's current state, so a state change invalidates an earlier approval. Either party can revoke theirs.
+
+### Rules the program enforces
+
+- **Time:** every deadline is checked against the on-chain clock. Review and dispute windows are fixed when the agreement is created, from 1 minute up to 30 days.
+- **Amounts:** they are stored in base units and use checked arithmetic. A payout depends on the agreed reserves, not on the vault's observed balance, so tokens sent to a vault by anyone else never block settlement. The surplus goes back to the sponsor.
+- **Mints and accounts:** only allowlisted test mints are accepted, and the two reserves must use different mints. Recipient accounts are derived from the agreed wallets, so nobody can redirect a payout by passing in other accounts.
+- **Earned claims never expire.** After approval, a ruling for the contributor, or a lapsed review window, the contributor can claim at any time.
+
+## System architecture
+
+| Component | Location | Role |
+|---|---|---|
+| Solana program | `programs/chebler` | Rust/Anchor. Holds the reserves and enforces the lifecycle, deadlines and payouts above. It is the only source of truth for who is owed what. |
+| API | `functions/` | TypeScript/Express. It handles: wallet sign-in; offer drafts and version history; evidence uploads; market data; unsigned transaction preparation; and an index of agreements read from the chain. |
+| Firebase | `firebase/` | Firestore holds drafts, terms versions, evidence metadata and the agreement index. Firebase Authentication covers app accounts and wallet sessions. Cloud Messaging sends deadline reminders. |
+| Android app | `android/` | Kotlin, Jetpack Compose and Material 3. Wallet connection and signing use Mobile Wallet Adapter through Seeker Connect. |
+| Canonical encoding | `spec/` | Defines how terms are serialized and hashed, with shared test vectors for Rust, TypeScript and Kotlin. |
+
+### Trust model
+
+- **The chain decides entitlement.** The API and Firestore index are convenience layers, rebuilt from on-chain state, and a client-declared "paid" status is never accepted. The app reads agreements directly from devnet, and can build claim, fallback and refund transactions locally if the API is unavailable.
+- **The wallet signs everything.** Before the wallet opens, the app checks every transaction the server prepares against one it builds itself: program, accounts, signers, amounts, fee payer and recipients. The preview names the network, action and amounts.
+- **Two kinds of sign-in.** An app account (Google, or email and password) only opens the app. Any action on an agreement needs a separate wallet session: a one-time challenge signed by the wallet. Switching wallets requires a new signature.
+- **Evidence stays private.** Files are uploaded to private storage readable only by the agreement's three parties. Only the file's digest is recorded on chain, and the retention policy is shown before upload.
+- **No privileged signer.** No server or background job holds a key that can act as sponsor, contributor or reviewer. The test-token faucet sends from a separate wallet that holds only a pre-minted supply. It cannot mint, and it never takes part in an agreement.
+
+## Devnet reference
 
 | | |
 |---|---|
-| Program ID | [`9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY`](https://explorer.solana.com/address/9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY?cluster=devnet) |
-| Config account | `2aJ4ADAn42cAuAaXCrydHf8HW3BQB9BD8TjvxpiGajbw` |
-| Upgrade authority | `7T6jtaKdY1UDeUvbkVZubJDuU8BPdwgqutcdqMz7GQKS` |
-| tUSDC (stable, 6 dp) | `AU4ZhqVB8aLni4Z61VGB3nWW4aaZfphVG6MnFNrb1Atm` → references mainnet USDC |
-| tJUP (project, 6 dp) | `D4owENzwbuCvPxPpEnqwDqZofV3Xq9B9NHB3rhgVSARZ` → references mainnet JUP |
+| Program | [`9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY`](https://explorer.solana.com/address/9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY?cluster=devnet) |
+| tUSDC (stablecoin, 6 decimals) | `AU4ZhqVB8aLni4Z61VGB3nWW4aaZfphVG6MnFNrb1Atm` |
+| tJUP (project token, 6 decimals) | `D4owENzwbuCvPxPpEnqwDqZofV3Xq9B9NHB3rhgVSARZ` |
 
-Market data (CoinGecko, quotes) always uses the **mainnet reference** mint; settlement always uses the **devnet test** mint. See [docs/deployment.md](docs/deployment.md) for upgrade authority, key custody, Firebase deployment and evidence retention.
+Market data in the app refers to the mainnet assets these test mints stand in for (USDC and JUP). Settlement always uses the devnet test mints.
 
-## Recorded devnet scenarios
+## Using the app
 
-Each was replayed with three independent wallets (sponsor, contributor, reviewer) plus a stranger for permissionless steps. Full records, including every signature and before/after balances, are in [`scenarios/runs/`](scenarios/runs).
+### What you need
 
-| Scenario | Agreement | Outcome | Final signature |
-|---|---|---|---|
-| Approved claim | [`5nkxG7…nw4s`](https://explorer.solana.com/address/5nkxG7GAHNTk8cwD1QA32pYv5f6fWFjecufmT8gjnw4s?cluster=devnet) | Contributor claims 600 tUSDC; 10,000 tJUP returns to sponsor | [`45hzv6…yeqK`](https://explorer.solana.com/tx/45hzv6hxFAxN3i7q6gUWmGoMaAcBY7hR8f6s64hqTwQNJYoyTJ8NEzBnKcVMukCZ8TuEjsEUpQTSzCXAVXKPyeqK?cluster=devnet) |
-| Silent sponsor | [`EWZefZ…16bY`](https://explorer.solana.com/address/EWZefZecUHo12ddQhgVwZpdRffrHJNJLcJMxRdMs16bY?cluster=devnet) | Review window lapses; contributor claims 10,000 tJUP | [`5a5HL6…XoSM`](https://explorer.solana.com/tx/5a5HL6GyEa7h6CKsX3GsNtZW3WwVuDoi5MxjQdD6BQD3mc28YLtAFSCJqxMmy9uvKcgxWjUj6jVSmygg9EWDXoSM?cluster=devnet) |
-| Disputed job | [`GX6wyt…vhR`](https://explorer.solana.com/address/GX6wytTXms2YHGdBM96Gz6NPQ5nok2wrC68BKEhivAhR?cluster=devnet) | Sponsor disputes, reviewer rules for contributor, contributor claims tJUP | [`UBuWRJ…Y3h`](https://explorer.solana.com/tx/UBuWRJWpawNc9UHxhwWTwqCjhVeMpbvjoEEL1qnTEhESEzZbofrZwfQMvh77ZgVjvuQ7EPQHPGnxaDFK13iUY3h?cluster=devnet) |
-| Reviewer timeout | [`NtYMpa…h4P`](https://explorer.solana.com/address/NtYMpajJDumZzwCfckR44Lr7L2KTwQC3EVX4oWHeh4P?cluster=devnet) | Reviewer silent; anyone executes fallback: 250 tUSDC to contributor, rest to sponsor | [`K7Huh…Qvq2`](https://explorer.solana.com/tx/K7HuhAZQhgGeHRWd11eqSqUeLLtRLfYCKcAu1kDmMiaqMaPefvJmqoZcuAmf6DWbX657A59Z7kn34iEGGY9Qvq2?cluster=devnet) |
-| Mutual cancel | [`i8tCiy…H4i`](https://explorer.solana.com/address/i8tCiydrPKX2TWqPPU5kSaWg8n9LKnFbevk5mmZhH4i?cluster=devnet) | Both parties approve; both reserves return to sponsor | [`xKEMHL…6nf`](https://explorer.solana.com/tx/xKEMHLuRd76M7NtG43EtfZLwrTMjq2pbGAbX8STN8xKxmYw6VbCzGdyGKEzZ4ewjftXqGTcd3RHwJHpbTp6e6nf?cluster=devnet) |
+- An Android phone or emulator running Android 8.0 or later.
+- A Solana wallet app that supports Mobile Wallet Adapter on devnet.
+- Devnet SOL for transaction fees, from <https://faucet.solana.com>.
+- tUSDC and tJUP test tokens for the sponsor, from the in-app faucet (see below).
 
-Review and dispute windows were compressed to 60 seconds by agreeing short durations at creation. The program clock is never bypassed; the scripts wait for chain time.
+Testing a complete agreement needs three wallets, one for each role. They can be three accounts in the same wallet app; switch accounts in the wallet between steps.
 
-## Quick start
+### Install and sign in
 
-Prerequisites: Node 22, JDK 17+, Android SDK (compileSdk 37), and for the program a Linux/WSL box with Rust 1.100+, Agave 4.4.2 and Anchor CLI 1.2.2. Copy `.env.example` to `.env` and fill in what you need; never commit it.
+1. Download the latest APK from [Releases](https://github.com/SKAHLO1/chebler/releases/latest) and install it. Android asks you once to allow installs from your browser.
+2. Open Chebler and sign in with **Continue with Google**, or **Continue with email** to sign in or create an account.
+3. Open **Settings** (the wallet icon at the top right) and tap **Connect wallet**. The app asks the wallet only when you connect or sign.
 
-```bash
-# scripts and golden vectors
-npm --prefix scripts ci
-npm --prefix functions ci
-```
+The bottom bar has three destinations:
+- **Offers:** your offers and their terms.
+- **Workroom:** your funded agreements, from acceptance to settlement.
+- **Scenarios:** completed devnet agreements you can open.
 
-### Run the tests
+### Get test tokens
 
-| Suite | Command | Count |
-|---|---|---|
-| Program (LiteSVM) | `cargo build-sbf --manifest-path programs/chebler/Cargo.toml && cargo test --manifest-path tests/program-tests/Cargo.toml` | 35 |
-| API unit | `npm --prefix functions test` | 27 |
-| API + rules on emulators | `npm --prefix functions run test:rules` (needs Firebase CLI and Java) | 20 |
-| Android JVM | `cd android && ./gradlew :app:testDebugUnitTest` | 31 |
-| Android instrumented | `cd android && ./gradlew :app:connectedDebugAndroidTest` (emulator or device) | 4 |
-| Mapping check | `npm --prefix scripts run verify:mappings` | live devnet |
-| Secret scan | `node scripts/check-secrets.mjs android/app/build/outputs/apk/debug/app-debug.apk` | repo + APK |
+In **Settings**, under **Test tokens**:
+- **Get test tokens** sends 20,000 tJUP and 1,500 tUSDC to the connected wallet. Each wallet can claim once every 24 hours. The first claim asks the wallet to sign in.
+- **Get devnet SOL for fees** opens the public Solana faucet. **Copy wallet address** copies the address to paste there.
 
-What they cover:
-- **Program:** every outcome's happy path; authority changes rejected; exact time boundaries; silent review; both rulings; missed reviewer; expired acceptance and delivery; two-party cancellation; wrong signer, mint or vault; duplicate claim; unsolicited vault deposits; dispute versus claim races; full balance conservation after every terminal outcome.
-- **Emulators:** role isolation for drafts, files and evidence; upload failure and retry; stale index recovery; single-use login nonce; denied edits to signed terms; repeated tasks and notification dedupe; evidence retention purge.
-- **Android:** wallet cancel and resume; process death with a pending signature; offline cached snapshot; stale or missing market data; denied notifications; uploaded-but-unsigned delivery; transaction verification against redirected payouts and extra instructions; accessibility labels and 48 dp targets; 200% font scale.
+The sponsor needs both tokens to fund an agreement. The contributor and reviewer only need devnet SOL. If a sponsor's balance is too low, the funding screen links straight to the faucet.
 
-### Build and install the app
+### Explore without a wallet
 
-```bash
-cd android
-./gradlew :app:installDebug                       # chain-only mode, no API
-./gradlew :app:installDebug -Pchebler.apiBaseUrl=https://<host>/api \
-  -Pchebler.firebaseWebApiKey=... -Pchebler.firebaseProjectId=... \
-  -Pchebler.firebaseAppId=... -Pchebler.firebaseSenderId=...
-```
+- **Scenarios** lists real devnet agreements that reached each outcome: approved claim, silent sponsor, disputed job, reviewer timeout and mutual cancellation. Each one shows its state, timeline, both token transfers and a link to Solana Explorer.
+- **Open agreement by address** reads any Chebler agreement straight from devnet, without the API.
 
-To sign transactions on an emulator, install a devnet-capable MWA wallet (for example the Solana Mobile fake wallet or a test build of a production wallet), then use **Connect wallet**.
+### Run an agreement end to end
 
-### Devnet setup (operators only)
+**As the sponsor**
+1. In **Offers**, tap **New offer**. Enter the contributor and reviewer wallet addresses, both amounts, the fallback amount, the deadlines and the windows. Short windows, such as 2 minutes, make testing quick.
+2. Tap **Create draft offer**. The offer appears in the contributor's and reviewer's inboxes once they sign in with their wallets.
 
-```bash
-# deploy (from Linux/WSL, keys outside the repo)
-solana program deploy target/deploy/chebler.so --program-id <program-keypair> --upgrade-authority <deployer> --url devnet
-# config account, test mints, allowlist, mapping check — idempotent
-ADMIN_KEYPAIR=<deployer.json> npm --prefix scripts run setup:devnet
-# demo role wallets (kept in CHEBLER_KEYS_DIR) + test assets for the sponsor
-ADMIN_KEYPAIR=<deployer.json> npm --prefix scripts run seed
-# test tokens for any wallet (capped per request)
-ADMIN_KEYPAIR=<deployer.json> npm --prefix scripts run faucet -- <wallet> --project 20000 --stable 1500
-# replay a scenario with a fresh offer ID
-ADMIN_KEYPAIR=<deployer.json> npm --prefix scripts run scenario -- approved-claim   # silent-sponsor | disputed-job | reviewer-timeout | cancel
-```
+**As the contributor**
 
-**Fee SOL:** request devnet SOL at <https://faucet.solana.com> (GitHub sign-in raises the limit) or with `solana airdrop 1 <address> --url devnet`. The scripts top up demo wallets from the admin so the public faucet is only needed once. Devnet can be reset; rerun `setup:devnet -- --new-mints` and `seed` afterwards.
+3. Open the offer from **Offers**. Check the terms and market data. Optionally, save a counteroffer.
 
-## Judge walkthrough (about 10 minutes)
+**As the reviewer**
 
-1. **Install** the debug APK and open it. The bottom bar has **Offers** (inspection and terms), **Workroom** (funding through settlement) and **Scenarios** (recorded devnet agreements). Everything works without a wallet: *Open agreement by address* reads the program account directly from devnet.
-2. **Inspect a settled agreement.** Open the **Scenarios** tab and pick *Reviewer timeout* (or open `NtYMpajJDumZzwCfckR44Lr7L2KTwQC3EVX4oWHeh4P` by address). The app decodes it from chain, shows the outcome *Fallback Paid*, the parties, digests, a timeline in local time and UTC, the two actual transfers, and a direct Explorer link with `cluster=devnet`.
-3. **Try a live job as contributor.** Connect your wallet, copy its address, then ask an operator to run `npm --prefix scripts run scenario -- judge --contributor <your address>`. It prints an agreement funded with both reserves and awaiting your acceptance. Open it by address, verify both vault balances, and tap **Accept**. The signature preview names the network, program, action, fee payer and amounts before the wallet opens.
-4. **Deliver and claim.** Submit a file (the digest goes on chain), then wait for the sponsor or let the review window lapse. Claim either tUSDC or tJUP. The receipt shows the confirmed signature and both transfers.
-5. **Resilience checks.** Kill the app while the wallet is open, reopen it, and the pending signature is re-tracked rather than resent. Turn on airplane mode, and the last snapshot stays readable with an offline banner. Deny notifications, and the app keeps working with a note in Settings.
+4. Open the offer and tap **Review consent**. Check the signing preview, then sign in the wallet.
 
-Screenshots: [`docs/screenshots/`](docs/screenshots).
+**As the sponsor**
 
-## Security notes
+5. Open the offer and tap **Fund both choices**. Both reserves move into the program vaults in one transaction.
 
-- No real credentials, mint authorities, seed phrases, signing keys or service-account files are in source or the APK (`scripts/check-secrets.mjs`).
-- The app verifies every server-prepared transaction against a locally built instruction (program, data, ordered accounts, signer set, writable set) before the wallet opens. Claims, fallback, refunds, withdrawal, rulings and cancellation can be built locally from the IDL when the API is unavailable.
-- Firebase never decides entitlement: the projection is rebuildable from chain and never accepts a client-declared "paid" flag.
-- API keys (CoinGecko, quote provider) live in Secret Manager.
+**As the contributor**
 
-## Versions
+6. Open the agreement from **Workroom** and tap **Accept agreement**.
+7. Under **Submit delivery**, confirm the retention and access policy, upload the delivery file, and sign the submission. The file's digest goes on chain and the review window starts.
 
-Scaffolded with `npx solana-mobile@latest create` (CLI 0.6.0, template `kotlin-compose-minimal`). Resolved: Seeker Connect 0.2.0, AGP 9.3.2, Kotlin 2.4.10, Gradle 9.7.1, compileSdk/targetSdk 37, minSdk 26, Compose BOM 2026.08.00. Lockfiles are committed for `functions/`, `scripts/` and Cargo.
+**As the sponsor**
 
-## Awaiting developer credentials
+8. Open the agreement and tap **Approve delivery**, or use **Open a dispute** with a written reason.
 
-- **Hosting accounts** for the API: a Firebase project on the free Spark plan (Auth, Firestore, FCM, Hosting), a Render web service and a Backblaze B2 bucket, all on free tiers, or a Firebase Blaze project instead. Everything is tested on the emulators; step-by-step setup for both is in [docs/deployment.md](docs/deployment.md).
-- **CoinGecko Analyst API key** for live market data, stored with `firebase functions:secrets:set COINGECKO_API_KEY`.
-- **Release signing key** and its SHA-256 in `firebase/hosting/.well-known/assetlinks.json` for verified app links.
-- **Real-wallet signing on devnet:** the app is built for it; connect-and-sign with a wallet APK has not yet been run end to end.
+**As the contributor**
 
-Market figures in the prototype and mockups are illustrative; recorded scenario amounts above are real devnet test-token transfers.
+9. Once the agreement is claimable, choose tUSDC or tJUP under **Choose your payout**, tap **Review claim** and sign. The receipt shows the confirmed signature and both asset transfers.
+
+### Other outcomes to try
+
+- **Silent review:** after the contributor submits, the sponsor does nothing. Once the review window closes, the contributor can claim.
+- **Dispute:** the sponsor disputes, and the reviewer opens the agreement and taps **Rule for contributor** or **Rule for sponsor**.
+- **Reviewer timeout:** the sponsor disputes and the reviewer does nothing. After the dispute window closes, anyone can tap **Execute fallback**.
+- **Cancellation:** the sponsor and the contributor each tap **Approve mutual cancellation**, and both reserves return to the sponsor.
+- **Expiry:** let the acceptance or delivery deadline pass, then tap **Refund expired agreement**. Anyone can do this, and the funds go to the sponsor.
+
+### Reliability
+
+- **Transaction status:** every transaction shows as pending, confirmed or failed. If the app closes while the wallet is open, it picks up the pending signature when reopened instead of signing again.
+- **Offline:** without a connection, the last loaded agreement stays readable and is marked as cached.
+- **Reminders:** deadline reminders are off by default; turn them on in **Settings**. They never contain names or amounts, and the app works fully without them.
+- **Large text and screen readers:** the app supports large font sizes and TalkBack, and respects the system setting that turns off animations.
