@@ -24,6 +24,8 @@ android {
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${prop("chebler.firebaseProjectId", "")}\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"${prop("chebler.firebaseAppId", "")}\"")
         buildConfigField("String", "FIREBASE_SENDER_ID", "\"${prop("chebler.firebaseSenderId", "")}\"")
+        // OAuth "Web client" ID from Firebase Authentication > Google. Public; empty hides Google sign-in.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${prop("chebler.googleWebClientId", "")}\"")
         buildConfigField("String", "SOLANA_RPC_URL", "\"${prop("chebler.rpcUrl", "https://api.devnet.solana.com")}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -69,6 +71,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
     testImplementation(libs.kotlinx.coroutines.test)
