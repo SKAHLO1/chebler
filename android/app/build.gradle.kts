@@ -14,8 +14,8 @@ android {
         applicationId = "app.chebler1.devnet"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0-devnet"
+        versionCode = 2
+        versionName = "0.2.0-devnet"
 
         // Public endpoints only. No secrets are compiled into the APK.
         buildConfigField("String", "API_BASE_URL", "\"${prop("chebler.apiBaseUrl", "")}\"")
