@@ -63,7 +63,7 @@ Mutual cancellation needs approval from both sponsor and contributor. It is avai
 
 ## System architecture
 
-![Chebler architecture: the Android app, the cloud API and tasks, the Solana program, the shared canonical encoding, and the external services they use](docs/architecture.webp)
+![Chebler architecture: the Android app, the Express API, the shared canonical encoding, the Solana program, and the external services they use](docs/architecture.svg)
 
 | Component | Location | Role |
 |---|---|---|

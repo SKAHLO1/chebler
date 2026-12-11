@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="1010" viewBox="0 0 1620 1010" role="img" aria-label="Chebler system architecture">
+<defs><filter id="shadow" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#3B2F63" flood-opacity="0.12"/></filter><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#76659E"/></marker><marker id="arrowStart" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#76659E"/></marker><radialGradient id="wallet" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCD5F5"/></radialGradient></defs>
+<rect width="1620" height="1010" fill="#F5F0FB"/>
+<text x="60" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#1F2333">Chebler system architecture</text>
+<text x="60" y="90" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#5F6276">Solana devnet escrow: Android app, Express API, Firebase and the Anchor program</text>
+<path d="M60,126 L110,126" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="120" y="130" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">request, transaction or data flow</text>
+<path d="M330,126 L380,126" fill="none" stroke="#76659E" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="390" y="130" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">same canonical terms encoding and hash</text>
+<circle cx="1220" cy="96" r="40" fill="url(#wallet)" stroke="#C4B9EA" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="1220" y="93" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1F2333">Sponsor</text>
+<text x="1220" y="110" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#5F6276">wallet</text>
+<path d="M1220,136 L1220,160 L1330,160" fill="none" stroke="#76659E" stroke-width="1.6"/>
+<circle cx="1330" cy="96" r="40" fill="url(#wallet)" stroke="#C4B9EA" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="1330" y="93" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1F2333">Contributor</text>
+<text x="1330" y="110" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#5F6276">wallet</text>
+<path d="M1330,136 L1330,160" fill="none" stroke="#76659E" stroke-width="1.6"/>
+<circle cx="1440" cy="96" r="40" fill="url(#wallet)" stroke="#C4B9EA" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="1440" y="93" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1F2333">Reviewer</text>
+<text x="1440" y="110" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#5F6276">wallet</text>
+<path d="M1440,136 L1440,160 L1330,160" fill="none" stroke="#76659E" stroke-width="1.6"/>
+<path d="M1330,160 L1330,250" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#arrowStart)"/>
+<rect x="1336" y="174" width="146.4" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="1336" y="187" text-anchor="start" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">Mobile Wallet Adapter</text>
+<rect x="60" y="200" width="1480" height="240" rx="18" fill="#DFE5FA" stroke="#BAC6EE" stroke-width="1.5"/>
+<text x="80" y="228" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="13" letter-spacing="1.5" fill="#3F5596">ANDROID APP · KOTLIN, JETPACK COMPOSE</text>
+<rect x="90" y="250" width="250" height="64" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="104" y="274" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Home and sign-in</text>
+<text x="104" y="294" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">HomeScreen.kt · Account.kt</text>
+<rect x="420" y="250" width="330" height="64" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="434" y="274" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Offers, workroom, settings</text>
+<text x="434" y="294" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">InboxScreens.kt · OfferScreens.kt · …</text>
+<rect x="1200" y="250" width="260" height="64" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="1214" y="274" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Wallet signing</text>
+<text x="1214" y="294" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">Wallet.kt · Seeker Connect</text>
+<rect x="420" y="350" width="180" height="64" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="434" y="374" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">API client</text>
+<text x="434" y="394" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">Api.kt</text>
+<rect x="680" y="350" width="240" height="64" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="694" y="374" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Transaction verification</text>
+<text x="694" y="394" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">TxEngine.kt</text>
+<rect x="1000" y="350" width="240" height="64" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="1014" y="374" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Local program client</text>
+<text x="1014" y="394" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">Program.kt · Rpc.kt</text>
+<path d="M340,282 L420,282" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="345.2" y="260" width="69.6" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="380" y="273" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">signed in</text>
+<path d="M510,314 L510,350" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M710,314 L710,350" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M600,382 L680,382" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="608.4" y="360" width="63.2" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="640" y="373" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">prepared</text>
+<path d="M920,382 L1000,382" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="934.8" y="360" width="50.400000000000006" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="960" y="373" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">builds</text>
+<path d="M880,350 L880,332 L1330,332 L1330,314" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="1040.0" y="320" width="140.0" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="1110" y="333" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">verified transaction</text>
+<rect x="60" y="500" width="840" height="300" rx="18" fill="#F6E8DD" stroke="#E7CDB9" stroke-width="1.5"/>
+<text x="80" y="528" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="13" letter-spacing="1.5" fill="#94603A">CLOUD API · EXPRESS</text>
+<rect x="400" y="545" width="220" height="58" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="414" y="569" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Express API</text>
+<text x="414" y="589" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">app.ts · http.ts</text>
+<path d="M510,414 L510,545" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="516" y="458" width="152.8" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="516" y="471" text-anchor="start" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">HTTPS · wallet session</text>
+<path d="M510,603 L510,627" fill="none" stroke="#76659E" stroke-width="1.6"/>
+<path d="M155,627 L803,627" fill="none" stroke="#76659E" stroke-width="1.6"/>
+<rect x="80" y="650" width="152" height="58" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="94" y="674" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Wallet sign-in</text>
+<text x="94" y="694" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">auth/routes.ts</text>
+<path d="M155,627 L155,650" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="242" y="650" width="152" height="58" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="256" y="674" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Offers</text>
+<text x="256" y="694" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">offers/routes.ts</text>
+<path d="M317,627 L317,650" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="404" y="650" width="152" height="58" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="418" y="674" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Agreements</text>
+<text x="418" y="694" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">agreements/routes.ts</text>
+<path d="M479,627 L479,650" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="566" y="650" width="152" height="58" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="580" y="674" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Faucet</text>
+<text x="580" y="694" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">faucet/routes.ts</text>
+<path d="M641,627 L641,650" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="728" y="650" width="152" height="58" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="742" y="674" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Markets</text>
+<text x="742" y="694" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">market/service.ts</text>
+<path d="M803,627 L803,650" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="80" y="728" width="190" height="56" rx="10" fill="#FFFBF7" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="94" y="752" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Transaction preparation</text>
+<text x="94" y="772" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">chain/program.ts</text>
+<rect x="282" y="728" width="170" height="56" rx="10" fill="#FFFBF7" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="296" y="752" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Chain indexer</text>
+<text x="296" y="772" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">chain/indexer.ts</text>
+<rect x="464" y="728" width="200" height="56" rx="10" fill="#FFFBF7" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="478" y="752" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Reminders and cleanup</text>
+<text x="478" y="772" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">tasks/scheduler.ts</text>
+<rect x="676" y="728" width="204" height="56" rx="10" fill="#FFFBF7" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="690" y="752" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Evidence storage</text>
+<text x="690" y="772" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">storage.ts</text>
+<rect x="940" y="500" width="320" height="300" rx="18" fill="#F8E0E8" stroke="#EBBDCD" stroke-width="1.5"/>
+<text x="960" y="528" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="13" letter-spacing="1.5" fill="#9A4566">SHARED CANONICAL ENCODING</text>
+<rect x="960" y="545" width="280" height="58" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="974" y="569" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Canonical terms and hash</text>
+<text x="974" y="589" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">spec/ · golden vectors</text>
+<text x="962" y="640" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#3A3150">Kotlin</text>
+<text x="1062" y="640" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">core/Canonical.kt</text>
+<text x="962" y="674" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#3A3150">TypeScript</text>
+<text x="1062" y="674" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">domain/canonical.ts</text>
+<text x="962" y="708" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#3A3150">Rust</text>
+<text x="1062" y="708" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">chebler/src/terms.rs</text>
+<text x="962" y="752" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6B5F80">The app, API and program produce the</text>
+<text x="962" y="770" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6B5F80">same bytes and terms hash.</text>
+<path d="M1100,414 L1100,500" fill="none" stroke="#76659E" stroke-width="1.6" stroke-dasharray="6 5"/>
+<path d="M900,575 L940,575" fill="none" stroke="#76659E" stroke-width="1.6" stroke-dasharray="6 5"/>
+<path d="M1260,575 L1300,575" fill="none" stroke="#76659E" stroke-width="1.6" stroke-dasharray="6 5"/>
+<rect x="1300" y="500" width="240" height="300" rx="18" fill="#DCEFE5" stroke="#B6DAC6" stroke-width="1.5"/>
+<text x="1320" y="528" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="13" letter-spacing="1.5" fill="#2F7A55">SOLANA PROGRAM</text>
+<rect x="1316" y="545" width="208" height="56" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="1330" y="569" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Escrow program</text>
+<text x="1330" y="589" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">lib.rs</text>
+<rect x="1316" y="625" width="208" height="56" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="1330" y="649" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Settlement payouts</text>
+<text x="1330" y="669" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">settle.rs</text>
+<rect x="1316" y="705" width="208" height="56" rx="10" fill="#FFFFFF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="1330" y="729" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">State and accounts</text>
+<text x="1330" y="749" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">state.rs · contexts.rs</text>
+<path d="M1420,601 L1420,625" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M1420,681 L1420,705" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="60" y="900" width="130" height="64" rx="10" fill="#FBF8FF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="74" y="924" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2333">Firebase Auth</text>
+<text x="74" y="944" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">sign-in</text>
+<rect x="202" y="900" width="130" height="64" rx="10" fill="#FBF8FF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="216" y="924" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2333">GitHub Actions</text>
+<text x="216" y="944" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">cron trigger</text>
+<rect x="344" y="900" width="130" height="64" rx="10" fill="#FBF8FF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="358" y="924" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2333">Firestore</text>
+<text x="358" y="944" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">app data</text>
+<rect x="486" y="900" width="130" height="64" rx="10" fill="#FBF8FF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="500" y="924" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2333">Cloud Messaging</text>
+<text x="500" y="944" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">push reminders</text>
+<rect x="628" y="900" width="130" height="64" rx="10" fill="#FBF8FF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="642" y="924" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2333">Evidence bucket</text>
+<text x="642" y="944" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">S3-compatible</text>
+<rect x="770" y="900" width="130" height="64" rx="10" fill="#FBF8FF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="784" y="924" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2333">CoinGecko</text>
+<text x="784" y="944" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">market data</text>
+<path d="M124,800 L124,900" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="70.0" y="840" width="108.0" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="124" y="853" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">verifies tokens</text>
+<path d="M266,900 L266,800" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="218.4" y="840" width="95.2" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="266" y="853" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">cron · 10 min</text>
+<path d="M408,800 L408,900" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="360.4" y="840" width="95.2" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="408" y="853" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">drafts, index</text>
+<path d="M550,800 L550,900" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="515.2" y="840" width="69.6" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="550" y="853" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">reminders</text>
+<path d="M692,800 L692,900" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="650.8" y="840" width="82.4" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="692" y="853" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">signed URLs</text>
+<path d="M834,800 L834,900" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="786.4" y="840" width="95.2" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="834" y="853" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">prices, pools</text>
+<rect x="1300" y="900" width="240" height="64" rx="10" fill="#FBF8FF" stroke="#D3CCE3" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="1314" y="924" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1F2333">Solana devnet</text>
+<text x="1314" y="944" font-family="SFMono-Regular, Consolas, Menlo, monospace" font-size="12" fill="#5F6276">RPC · program 9hUr…3RAY</text>
+<path d="M1420,800 L1420,900" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="1378.8" y="840" width="82.4" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="1420" y="853" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">deployed on</text>
+<path d="M890,800 L890,830 L1340,830 L1340,900" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="984.2" y="818" width="261.6" height="18" rx="9" fill="#F5F0FB" opacity="0.95"/>
+<text x="1115" y="831" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466">reads accounts · sends faucet transfers</text>
+<path d="M1540,330 L1580,330 L1580,932 L1540,932" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="1435.6" y="618" width="312.8" height="18" rx="9" fill="#F5F0FB" opacity="0.95" transform="rotate(90 1592 630)"/>
+<text x="1592" y="631" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466" transform="rotate(90 1592 630)">signed transactions · reads agreements directly</text>
+<path d="M90,300 L34,300 L34,932 L60,932" fill="none" stroke="#76659E" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="-57.60000000000001" y="608" width="159.20000000000002" height="18" rx="9" fill="#F5F0FB" opacity="0.95" transform="rotate(-90 22 620)"/>
+<text x="22" y="621" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#4B4466" transform="rotate(-90 22 620)">Google or email sign-in</text>
+</svg>
