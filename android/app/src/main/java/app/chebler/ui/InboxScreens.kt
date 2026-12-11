@@ -292,15 +292,21 @@ fun SettingsScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
                 Stat("Signed in with", a.providerLabel)
             }
             Stat("Wallet", s.wallet?.let(::shortAddress) ?: "Not connected")
-            Stat("API session", when { !app.graph.api.configured -> "Chain-only build"; s.session != null -> "Signed in"; else -> "Not signed in" })
+            Stat("Chebler sign-in", when {
+                !app.graph.api.configured -> "Chain-only build"
+                s.session != null -> "Signed in"
+                s.wallet != null -> "Asks your wallet when needed"
+                else -> "After you connect"
+            })
             Stat("Network", "Solana ${cfg.cluster}")
             Stat("Program", shortAddress(cfg.programId.base58))
             Stat("Config version", cfg.configVersion)
             if (s.wallet == null) Primary("Connect wallet", busy = s.busy) { app.connect(host) }
             else {
-                if (app.graph.api.configured && s.session == null) Primary("Sign in with wallet") { scope.launch { app.ensureSession(host) } }
                 Secondary("Disconnect") { app.disconnect() }
             }
+            // Wallet and sign-in failures land here; without this, a failed connect looked like a dead button.
+            s.message?.let { Note(it, NoteKind.Warning) }
             if (s.account != null) {
                 Secondary("Sign out") { app.signOut(host) }
                 Muted("Signing out also disconnects your wallet on this device. Your agreements stay on chain.")
