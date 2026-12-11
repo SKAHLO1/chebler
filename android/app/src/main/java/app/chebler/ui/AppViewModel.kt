@@ -73,20 +73,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
-        _s.update { it.copy(busy = true, message = null, connectStep = "Approve the connection in your wallet") }
+        _s.update { it.copy(busy = true, message = null, connectStep = if (graph.api.configured) "Approve the connection, then sign the sign-in message" else "Approve the connection in your wallet") }
         // Wake the API while the user is in the wallet, so sign-in does not wait for a cold start.
         viewModelScope.launch { graph.api.warmUp() }
-        when (val r = graph.wallet.connect(host)) {
-            is WalletResult.Ok -> {
-                _s.update { it.copy(wallet = r.value, message = null) }
-                // Connecting is the explicit moment to sign in too: the wallet signs the API's one-time
-                // challenge right away, so the app is fully ready. Cancelling leaves the wallet connected,
-                // and any later action that needs the API asks again.
-                if (graph.api.configured) ensureSession(host)
+        if (graph.api.configured) {
+            // Connecting is the explicit moment to sign in too. The wallet approves the connection and
+            // signs the API's one-time challenge in the same visit, so the app is fully ready and no
+            // second wallet launch has to reuse the new authorization.
+            try {
+                when (val r = graph.sessions.connectAndSignIn(host, graph.wallet)) {
+                    is WalletResult.Ok -> _s.update { it.copy(wallet = r.value.wallet, session = r.value, message = null) }
+                    WalletResult.Cancelled -> Unit
+                    is WalletResult.Declined -> _s.update { it.copy(message = r.message) }
+                    is WalletResult.Failed -> _s.update { it.copy(message = r.message) }
+                }
+            } catch (e: Exception) {
+                // The wallet may be connected even though the API sign-in failed; later actions ask again.
+                val addr = graph.wallet.restore()
+                _s.update { it.copy(wallet = addr, message = "Sign-in didn't finish. ${e.message}") }
             }
-            WalletResult.Cancelled -> Unit
-            is WalletResult.Declined -> _s.update { it.copy(message = r.message) }
-            is WalletResult.Failed -> _s.update { it.copy(message = r.message) }
+        } else {
+            when (val r = graph.wallet.connect(host)) {
+                is WalletResult.Ok -> _s.update { it.copy(wallet = r.value, message = null) }
+                WalletResult.Cancelled -> Unit
+                is WalletResult.Declined -> _s.update { it.copy(message = r.message) }
+                is WalletResult.Failed -> _s.update { it.copy(message = r.message) }
+            }
         }
         _s.update { it.copy(busy = false, connectStep = null) }
     }
