@@ -33,7 +33,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AccessibilityTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val signedIn = SignedInAccount()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     /** Every clickable node on the inbox exposes text or a spoken label. */
     @Test fun inboxControlsHaveSpokenLabels() {
@@ -95,7 +96,8 @@ class LargeTypeTest {
 /** Notifications are opt-in; a permanently denied permission leaves the app usable and says so. */
 @RunWith(AndroidJUnit4::class)
 class DeniedNotificationsTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val signedIn = SignedInAccount()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     @Test fun deniedPermissionShowsGuidanceAndKeepsRemindersOff() {
         val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
@@ -106,5 +108,14 @@ class DeniedNotificationsTest {
         rule.onNodeWithContentDescription("Deadline reminders").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Notifications are off", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Off by default", substring = true).assertIsDisplayed()
+    }
+}
+
+/** Builds with a Firebase key open on the sign-in home; activity tests start from a signed-in account. */
+class SignedInAccount : org.junit.rules.ExternalResource() {
+    override fun before() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        app.chebler.data.AccountStore(app.chebler.data.PrefsKeyValue(ctx, "chebler.account"))
+            .save(app.chebler.data.Account("test-uid", "tester@example.com", null, "password"))
     }
 }

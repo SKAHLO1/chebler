@@ -48,6 +48,7 @@ import app.chebler.ui.AgreementScreen
 import app.chebler.ui.AppViewModel
 import app.chebler.ui.CheblerTheme
 import app.chebler.ui.ImportScreen
+import app.chebler.ui.HomeScreen
 import app.chebler.ui.InboxScreen
 import app.chebler.ui.InspectScreen
 import app.chebler.ui.LocalCb
@@ -97,8 +98,12 @@ class MainActivity : ComponentActivity() {
                 }
                 val entry by nav.currentBackStackEntryAsState()
                 val cb = LocalCb.current
+                val s by app.state.collectAsStateWithLifecycle()
                 CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
-                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(0f to cb.gradientStart, 0.65f to cb.paper, 1f to cb.paper,
+                    if (app.accountRequired && s.account == null) {
+                        // Signed out: the full-screen home replaces the app, so links and shared text wait until sign-in.
+                        HomeScreen(app, s, this@MainActivity)
+                    } else Box(Modifier.fillMaxSize().background(Brush.linearGradient(0f to cb.gradientStart, 0.65f to cb.paper, 1f to cb.paper,
                         start = Offset.Zero, end = Offset(900f, 1300f)))) {
                         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
                             AppNav(nav, app, this@MainActivity, reduceMotion)
