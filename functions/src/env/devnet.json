@@ -7,7 +7,13 @@
   "programId": "9hUrw1U3HuC4RsT41CpyL6uzTxx3BcJepwQtCEeX3RAY",
   "configAdmin": "7T6jtaKdY1UDeUvbkVZubJDuU8BPdwgqutcdqMz7GQKS",
   "configAddress": "2aJ4ADAn42cAuAaXCrydHf8HW3BQB9BD8TjvxpiGajbw",
-  "authDomain": "chebler.app",
+  "authDomain": "chebler-api.onrender.com",
+  "androidApp": {
+    "packageName": "app.chebler1.devnet",
+    "sha256CertFingerprints": [
+      "88:03:B1:24:E2:01:96:EB:38:FF:CD:6F:75:8A:7C:3D:7F:B2:21:FD:D7:5D:F0:CE:F4:0D:2D:C5:EF:B2:23:CF"
+    ]
+  },
   "mints": [
     {
       "role": "stable",

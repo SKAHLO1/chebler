@@ -83,6 +83,7 @@ class SeekerWalletPort(private val sc: SeekerConnect<ComponentActivity>) : Walle
     private inline fun <T> guard(block: () -> T): WalletResult<T> = try {
         WalletResult.Ok(block())
     } catch (e: SeekerConnectException) {
+        android.util.Log.w("CheblerWallet", "wallet request ended: ${e.code}", e)
         when (e.code) {
             SeekerConnectException.Code.CANCELLED -> WalletResult.Cancelled
             SeekerConnectException.Code.REQUEST_DECLINED, SeekerConnectException.Code.AUTHORIZATION_DECLINED ->

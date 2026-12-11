@@ -24,3 +24,19 @@ describe("standalone server", () => {
     await request(app).get("/health").expect(418);
   });
 });
+
+describe("digital asset links", () => {
+  it("vouches for the configured Android app so wallets can verify Chebler's identity", async () => {
+    const { createApp } = await import("../src/app");
+    const { env } = await import("../src/config");
+    const res = await request(createApp(fakeDeps(), {} as never)).get("/.well-known/assetlinks.json").expect(200).expect("content-type", /application\/json/);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].target).toEqual({
+      namespace: "android_app",
+      package_name: "app.chebler1.devnet",
+      sha256_cert_fingerprints: env.androidApp.sha256CertFingerprints,
+    });
+    expect(res.body[0].relation).toContain("delegate_permission/common.handle_all_urls");
+    expect(env.androidApp.sha256CertFingerprints.every((f) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f))).toBe(true);
+  });
+});

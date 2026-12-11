@@ -88,6 +88,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     is WalletResult.Failed -> _s.update { it.copy(message = r.message) }
                 }
             } catch (e: Exception) {
+                android.util.Log.w("CheblerWallet", "connect and sign-in failed", e)
                 // The wallet may be connected even though the API sign-in failed; later actions ask again.
                 val addr = graph.wallet.restore()
                 _s.update { it.copy(wallet = addr, message = "Sign-in didn't finish. ${e.message}") }

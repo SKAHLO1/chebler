@@ -22,6 +22,8 @@ export interface EnvConfig {
   configAdmin: string;
   configAddress: string;
   authDomain: string;
+  /** The Android app whose identity the authDomain vouches for (Digital Asset Links). */
+  androidApp: { packageName: string; sha256CertFingerprints: string[] };
   mints: MintMapping[];
   limits: { minWindowSecs: number; maxWindowSecs: number; maxHorizonSecs: number; maxConsentSecs: number };
   evidencePolicy: { retentionDays: number; maxBytes: string; mimeTypes: string[] };

@@ -3,6 +3,6 @@
   "target": {
     "namespace": "android_app",
     "package_name": "app.chebler1.devnet",
-    "sha256_cert_fingerprints": ["REPLACE_WITH_RELEASE_SIGNING_CERT_SHA256"]
+    "sha256_cert_fingerprints": ["88:03:B1:24:E2:01:96:EB:38:FF:CD:6F:75:8A:7C:3D:7F:B2:21:FD:D7:5D:F0:CE:F4:0D:2D:C5:EF:B2:23:CF"]
   }
 }]

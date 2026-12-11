@@ -21,6 +21,14 @@ export function createApp(deps: Deps, mainnet = new Connection(process.env.MAINN
   app.get("/health", (_req, res) => {
     res.json({ ok: true, cluster: env.cluster, programId: env.programId, configVersion: env.configVersion });
   });
+  // Digital Asset Links for authDomain. Wallets (Phantom) check this before trusting Chebler's MWA
+  // identity, and decline every reauthorization from an unverified app. Fingerprints are public.
+  app.get("/.well-known/assetlinks.json", (_req, res) => {
+    res.json([{
+      relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+      target: { namespace: "android_app", package_name: env.androidApp.packageName, sha256_cert_fingerprints: env.androidApp.sha256CertFingerprints },
+    }]);
+  });
   app.get("/config", (_req, res) => {
     res.json(env);
   });
