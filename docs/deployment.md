@@ -58,7 +58,7 @@ Both entry points use the same routes, rules and idempotency: reminders are dedu
 
 **1. Firebase project (console.firebase.google.com, stay on Spark)**
 1. Create the project and note its project ID.
-2. Build → Authentication → Get started. No sign-in providers are needed: the API issues custom tokens after verifying the wallet signature.
+2. Build → Authentication → Get started. The API issues custom tokens after verifying the wallet signature. Also enable the Email/Password and Google providers for the app's home screen (see "App sign-in and demo video").
 3. Build → Firestore Database → Create database, production mode.
 4. Project settings → Add app → Android, package `app.chebler1.devnet`, with the SHA-1 and SHA-256 of your signing key(s). Download `google-services.json` (never commit it) and copy four values into Gradle properties: `client[0].api_key[0].current_key` → `chebler.firebaseWebApiKey`, `client[0].client_info.mobilesdk_app_id` → `chebler.firebaseAppId`, `project_info.project_number` → `chebler.firebaseSenderId`, `project_info.project_id` → `chebler.firebaseProjectId`.
 5. From the repo: `firebase use --add`, then `firebase deploy --only firestore,hosting`. This deploys the Firestore rules and indexes, plus Hosting for `.well-known/assetlinks.json`.
@@ -107,6 +107,17 @@ The free instance sleeps after 15 minutes without traffic, and the first request
 3. Secrets: `firebase functions:secrets:set COINGECKO_API_KEY` and `firebase functions:secrets:set QUOTE_API_KEY` (a single space for the keyless Jupiter endpoint).
 4. `firebase deploy --only functions,firestore,storage,hosting`.
 5. Build the app with `-Pchebler.apiBaseUrl=https://us-central1-<project>.cloudfunctions.net/api` and the Firebase values above.
+
+### App sign-in and demo video
+
+The app opens on a home screen with the demo video and sign-in, using Google or email and password. Behind the scenes it uses Firebase Authentication over its REST API. An account only opens the app: the API and Firestore rules still accept only wallet-bound sessions, and the wallet signs every agreement and payout. Signing out also disconnects the wallet on that device. No account token is stored on the phone.
+
+1. Firebase console → Authentication → Sign-in method: enable **Email/Password** and **Google**. These are free on Spark.
+2. Expand the Google provider and copy **Web client ID**. Set it as the Gradle property `chebler.googleWebClientId`. If it's empty, the Google button is hidden.
+3. Add the SHA-1 of every key that signs the app (debug and release) under Project settings → Android app. Google sign-in fails on builds signed with a key that isn't listed.
+4. Background video: `android/app/src/main/res/raw/cb_home_orbit.mp4` (1080×1920 H.264, 12-second silent loop, about 5 MB) fills the home screen behind the title and sign-in card. `drawable-nodpi/cb_home_orbit_poster.webp` is its first frame and shows until playback starts. The video loops while the screen is visible, pauses in the background, has a pause button, and stays on the still frame when animations are turned off. To replace it, keep the same file name and a portrait frame with the objects in the upper middle.
+
+If `chebler.firebaseWebApiKey` is empty, the build skips the home screen.
 
 ### App links
 
