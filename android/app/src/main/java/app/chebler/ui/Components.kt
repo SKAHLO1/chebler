@@ -1,12 +1,13 @@
 package app.chebler.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,13 +29,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -58,7 +60,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -113,7 +114,6 @@ fun BrandBar(cluster: String, onSettings: (() -> Unit)? = null) {
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(cb.border))
     }
 }
 
@@ -121,13 +121,13 @@ fun BrandBar(cluster: String, onSettings: (() -> Unit)? = null) {
 fun Chip(text: String, modifier: Modifier = Modifier) {
     val cb = LocalCb.current
     Text(text, style = CbType.small.copy(fontWeight = FontWeight.SemiBold), color = cb.accent, modifier = modifier
-        .border(1.dp, cb.border, RoundedCornerShape(20.dp)).background(cb.mint, RoundedCornerShape(20.dp)).padding(horizontal = 9.dp, vertical = 5.dp))
+        .background(cb.mint, CircleShape).padding(horizontal = 11.dp, vertical = 6.dp))
 }
 
 @Composable
 fun Tag(text: String) {
     val cb = LocalCb.current
-    Text(text, style = CbType.small, color = cb.accent, modifier = Modifier.background(cb.mint, RoundedCornerShape(5.dp)).padding(horizontal = 7.dp, vertical = 3.dp))
+    Text(text, style = CbType.small, color = cb.accent, modifier = Modifier.background(cb.mint, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp))
 }
 
 /** Transparent floating objects. The vault marks escrow, the gecko market inspection, the paired tokens the payout choice. */
@@ -181,9 +181,8 @@ fun Sheet(content: @Composable ColumnScope.() -> Unit) {
     val cb = LocalCb.current
     val minH = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
     Column(Modifier.fillMaxWidth().heightIn(min = minH)
-        .background(cb.sheet, RoundedCornerShape(topStart = 23.dp, topEnd = 23.dp))
-        .border(1.dp, cb.border.copy(alpha = 0.6f), RoundedCornerShape(topStart = 23.dp, topEnd = 23.dp))
-        .padding(start = Gutter, end = Gutter, top = 18.dp)) {
+        .background(cb.sheet, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+        .padding(start = Gutter, end = Gutter, top = 22.dp)) {
         content()
         Spacer(Modifier.height(104.dp))
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -193,15 +192,17 @@ fun Sheet(content: @Composable ColumnScope.() -> Unit) {
 /** Sheet segment for lazy lists: the first carries the rounded top, all share the white surface. */
 fun Modifier.sheetPart(top: Boolean = false): Modifier = composed {
     val cb = LocalCb.current
-    if (top) this.fillMaxWidth().background(cb.sheet, RoundedCornerShape(topStart = 23.dp, topEnd = 23.dp)).padding(top = 18.dp)
+    if (top) this.fillMaxWidth().background(cb.sheet, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).padding(top = 22.dp)
     else this.fillMaxWidth().background(cb.sheet)
 }
 
 /** Slate pill shortcut with white icon and label. */
 @Composable
 fun Shortcut(@DrawableRes icon: Int, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Cb.Slate)
-        .clickable(onClickLabel = "Open $label", role = Role.Button, onClick = onClick).padding(horizontal = 8.dp),
+    val press = remember { MutableInteractionSource() }
+    Row(modifier.heightIn(min = 48.dp).pressScale(press).clip(RoundedCornerShape(24.dp))
+        .background(Brush.verticalGradient(listOf(Color(0xFF3D465D), Cb.Slate)))
+        .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = "Open $label", role = Role.Button, onClick = onClick).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
         Text(label, style = CbType.small.copy(fontWeight = FontWeight.SemiBold), color = Color.White, modifier = Modifier.padding(start = 5.dp), maxLines = 1)
@@ -212,18 +213,23 @@ fun Shortcut(@DrawableRes icon: Int, label: String, modifier: Modifier = Modifie
 @Composable
 fun Voucher(eyebrow: String, title: String, stubLeft: String, stubRight: String, modifier: Modifier = Modifier) {
     val cb = LocalCb.current
-    Column(modifier.fillMaxWidth().padding(vertical = 10.dp).clip(RoundedCornerShape(16.dp)).background(cb.mint)
-        .border(1.dp, cb.border, RoundedCornerShape(16.dp)).semantics(mergeDescendants = true) {}) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp)) {
-            Text(eyebrow, style = CbType.small.copy(fontWeight = FontWeight.Medium), color = cb.muted)
-            Text(title, style = CbType.hero, color = cb.accent, modifier = Modifier.padding(top = 4.dp))
+    val shape = RoundedCornerShape(24.dp)
+    Column(modifier.fillMaxWidth().padding(vertical = 10.dp).clip(shape)
+        .background(Brush.linearGradient(listOf(Color(0xFF3B4560), Cb.Slate, Color(0xFF262D40)), start = Offset.Zero, end = Offset.Infinite))
+        .drawBehind {
+            // Soft light bloom in the upper right, like light catching a card.
+            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.92f, 0f), radius = size.width * 0.55f),
+                radius = size.width * 0.55f, center = Offset(size.width * 0.92f, 0f))
         }
-        Canvas(Modifier.fillMaxWidth().height(1.dp)) {
-            drawLine(cb.border, Offset.Zero, Offset(size.width, 0f), 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
+        .semantics(mergeDescendants = true) {}.padding(8.dp)) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 14.dp)) {
+            Text(eyebrow, style = CbType.small.copy(fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.72f))
+            Text(title, style = CbType.hero, color = Color.White, modifier = Modifier.padding(top = 4.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stubLeft, style = CbType.mono, color = cb.ink)
-            Text(stubRight, style = CbType.mono, color = cb.ink, textAlign = TextAlign.End)
+        FlowRow(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stubLeft, style = CbType.mono, color = Color.White.copy(alpha = 0.92f), modifier = Modifier.padding(end = 12.dp))
+            Text(stubRight, style = CbType.mono, color = Color.White.copy(alpha = 0.92f), textAlign = TextAlign.End)
         }
     }
 }
@@ -232,40 +238,44 @@ fun Voucher(eyebrow: String, title: String, stubLeft: String, stubRight: String,
 @Composable
 fun Stat(label: String, value: String, modifier: Modifier = Modifier, emphasize: Boolean = false) {
     val cb = LocalCb.current
-    FlowRow(modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = CbType.small, color = cb.muted, modifier = Modifier.padding(end = 12.dp))
+    // Consecutive stats read as one grouped card: soft segments with small gaps instead of hairlines.
+    FlowRow(modifier.fillMaxWidth().padding(vertical = 1.5.dp).clip(RoundedCornerShape(12.dp))
+        .background(if (emphasize) cb.mint else cb.tile).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 12.dp)
+        .semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center) {
+        Text(label, style = CbType.small, color = cb.muted, modifier = Modifier.padding(end = 12.dp, top = 1.dp))
         Text(value, style = CbType.number, color = if (emphasize) cb.accent else cb.ink, textAlign = TextAlign.End)
     }
-    Divider()
 }
-
-@Composable
-fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(LocalCb.current.border))
 
 @Composable
 fun NavRow(@DrawableRes icon: Int, title: String, sub: String?, trailing: String? = null, onClick: () -> Unit) {
     val cb = LocalCb.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = "Open $title", onClick = onClick).padding(vertical = 12.dp),
+    val shape = RoundedCornerShape(18.dp)
+    val press = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().riseIn().padding(vertical = 4.dp).pressScale(press).clip(shape).background(cb.tile)
+        .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = "Open $title", onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).background(cb.mint, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) { CbIcon(icon, null, tint = cb.accent) }
+        Box(Modifier.size(40.dp).background(cb.tileIcon, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { CbIcon(icon, null, tint = cb.accent) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(title, style = CbType.body.copy(fontWeight = FontWeight.SemiBold), color = cb.ink)
             if (sub != null) Text(sub, style = CbType.small, color = cb.muted)
         }
-        if (trailing != null) Text(trailing, style = CbType.mono, color = cb.accent)
-        CbIcon(R.drawable.cb_next, null, tint = cb.muted)
+        if (trailing != null) Text(trailing, style = CbType.mono, color = cb.accent, modifier = Modifier.padding(end = 6.dp))
+        Box(Modifier.size(28.dp).background(cb.tileIcon, CircleShape), contentAlignment = Alignment.Center) {
+            CbIcon(R.drawable.cb_next, null, tint = cb.muted, modifier = Modifier.size(16.dp))
+        }
     }
-    Divider()
 }
 
 /** Selectable payout row: mint fill and pine border when selected (150 ms handled by default ripple). */
 @Composable
 fun PickRow(selected: Boolean, title: String, detail: String, onSelect: () -> Unit) {
     val cb = LocalCb.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(12.dp))
-        .background(if (selected) cb.mint else Color.Transparent)
-        .border(if (selected) 2.dp else 1.dp, if (selected) cb.accent else cb.border, RoundedCornerShape(12.dp))
-        .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).heightIn(min = 56.dp).padding(14.dp),
+    val press = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).pressScale(press).clip(RoundedCornerShape(18.dp))
+        .background(if (selected) cb.mint else cb.tile)
+        .border(2.dp, if (selected) cb.accent else Color.Transparent, RoundedCornerShape(18.dp))
+        .selectable(selected = selected, interactionSource = press, indication = LocalIndication.current, role = Role.RadioButton, onClick = onSelect).heightIn(min = 56.dp).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(18.dp).border(1.5.dp, if (selected) cb.accent else cb.muted, CircleShape).padding(4.dp)
             .background(if (selected) cb.accent else Color.Transparent, CircleShape))
@@ -279,7 +289,7 @@ fun PickRow(selected: Boolean, title: String, detail: String, onSelect: () -> Un
 @Composable
 fun Primary(text: String, enabled: Boolean = true, busy: Boolean = false, onClick: () -> Unit) {
     Button(onClick, enabled = enabled && !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp),
-        shape = RoundedCornerShape(24.dp), colors = ButtonDefaults.buttonColors(containerColor = LocalCb.current.action, contentColor = LocalCb.current.onAction)) {
+        shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = LocalCb.current.action, contentColor = LocalCb.current.onAction)) {
         if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalCb.current.onAction); Spacer(Modifier.width(10.dp)) }
         Text(text, style = CbType.body.copy(fontWeight = FontWeight.SemiBold), textAlign = TextAlign.Center)
     }
@@ -287,8 +297,8 @@ fun Primary(text: String, enabled: Boolean = true, busy: Boolean = false, onClic
 
 @Composable
 fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    OutlinedButton(onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp),
-        shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, Color(0xFFC5CBDA))) {
+    FilledTonalButton(onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp),
+        shape = CircleShape, colors = ButtonDefaults.filledTonalButtonColors(containerColor = LocalCb.current.mint)) {
         Text(text, style = CbType.body.copy(fontWeight = FontWeight.SemiBold), color = LocalCb.current.accent, textAlign = TextAlign.Center)
     }
 }
@@ -303,8 +313,10 @@ fun Note(text: String, kind: NoteKind = NoteKind.Info) {
         NoteKind.Error -> "Error" to cb.error
         NoteKind.Success -> "Done" to cb.accent
     }
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).background(cb.wash).padding(12.dp).semantics(mergeDescendants = true) {}) {
-        Box(Modifier.width(3.dp).heightIn(min = 18.dp).background(color))
+    val fill = if (kind == NoteKind.Warning || kind == NoteKind.Error) cb.error.copy(alpha = 0.08f) else cb.tile
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(fill)
+        .padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}) {
+        Box(Modifier.padding(top = 5.dp).size(8.dp).background(color, CircleShape))
         Text("$label: $text", style = CbType.small, color = cb.ink, modifier = Modifier.padding(start = 10.dp))
     }
 }
@@ -315,7 +327,7 @@ enum class NoteKind { Info, Warning, Error, Success }
 fun Field(label: String, value: String, onChange: (String) -> Unit, supporting: String? = null, error: String? = null, mono: Boolean = false) {
     OutlinedTextField(value, onChange, label = { Text(label) }, isError = error != null, singleLine = !mono || value.length < 60,
         textStyle = if (mono) CbType.mono else CbType.body,
-        supportingText = (error ?: supporting)?.let { { Text(it) } }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
+        supportingText = (error ?: supporting)?.let { { Text(it) } }, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
 }
 
 @Composable
