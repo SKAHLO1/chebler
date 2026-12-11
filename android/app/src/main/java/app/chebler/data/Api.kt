@@ -26,6 +26,18 @@ class Api(private val baseUrl: String, private val firebaseWebApiKey: String) {
     // -------------------------------------------------------------- auth
     data class Challenge(val nonce: String, val message: String, val expiresAt: String)
 
+    /** An address-less Sign-In-With-Solana challenge: the wallet builds and signs the message while connecting. */
+    suspend fun signInChallenge(): app.chebler.wallet.SignInRequest {
+        need()
+        val j = httpJson("POST", u("/auth/challenge"), JSONObject(), timeoutMs = 45_000, retryOnTimeout = true)
+        val f = j.getJSONObject("siws")
+        return app.chebler.wallet.SignInRequest(
+            domain = f.getString("domain"), uri = f.getString("uri"), statement = f.getString("statement"),
+            version = f.getString("version"), chainId = f.getString("chainId"), nonce = f.getString("nonce"),
+            issuedAt = f.getString("issuedAt"), expirationTime = f.getString("expirationTime"),
+        )
+    }
+
     /** Wakes the API if its host has put it to sleep. Errors are ignored; the real call reports them. */
     suspend fun warmUp() {
         if (!configured) return
@@ -40,9 +52,11 @@ class Api(private val baseUrl: String, private val firebaseWebApiKey: String) {
     }
 
     /** Verify a signed challenge, then exchange the custom token for a Firebase ID token. */
-    suspend fun verify(address: String, nonce: String, signatureB58: String, now: Long): Session {
+    suspend fun verify(address: String, nonce: String, signatureB58: String, now: Long, signedMessage: ByteArray? = null): Session {
         // Not retried: the nonce is single-use, so a repeat after a lost reply would be refused.
-        val j = httpJson("POST", u("/auth/verify"), JSONObject().put("address", address).put("nonce", nonce).put("signature", signatureB58), timeoutMs = 60_000)
+        val body = JSONObject().put("address", address).put("nonce", nonce).put("signature", signatureB58)
+        signedMessage?.let { body.put("signedMessage", java.util.Base64.getEncoder().encodeToString(it)) }
+        val j = httpJson("POST", u("/auth/verify"), body, timeoutMs = 60_000)
         val t = httpJson("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=$firebaseWebApiKey",
             JSONObject().put("token", j.getString("token")).put("returnSecureToken", true))
         return Session(address, t.getString("idToken"), t.getString("refreshToken"), now + t.getString("expiresIn").toLong() * 1000)

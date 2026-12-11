@@ -3,7 +3,11 @@ package app.chebler.wallet
 import androidx.activity.ComponentActivity
 import com.solanamobile.seekerconnect.SeekerConnect
 import com.solanamobile.seekerconnect.SeekerConnectException
+import com.solanamobile.seekerconnect.SeekerSignInPayload
 import com.solanamobile.seekerconnect.SeekerWallet
+import android.content.SharedPreferences
+import androidx.lifecycle.withResumed
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -22,15 +26,29 @@ interface WalletPort {
     suspend fun connect(host: ComponentActivity): WalletResult<String>
     suspend fun signMessage(host: ComponentActivity, address: String, message: ByteArray): WalletResult<ByteArray>
     /**
-     * Connect and sign one message in a single wallet visit. [message] receives the connected address
-     * and returns the bytes to sign (for example a server challenge for that address).
+     * Sign-In-With-Solana: approve a fresh connection and sign the server's sign-in fields in one
+     * request. [expected], when set, is the only account accepted.
      */
-    suspend fun connectAndSign(host: ComponentActivity, message: suspend (String) -> ByteArray): WalletResult<Pair<String, ByteArray>>
+    suspend fun signIn(host: ComponentActivity, request: SignInRequest, expected: String?): WalletResult<SignedIn>
     suspend fun signTransaction(host: ComponentActivity, wire: ByteArray): WalletResult<ByteArray>
     suspend fun disconnect()
 }
 
-class SeekerWalletPort(private val sc: SeekerConnect<ComponentActivity>) : WalletPort {
+/** What the API asks the wallet to sign in with (Sign-In-With-Solana fields). */
+data class SignInRequest(
+    val domain: String, val uri: String, val statement: String, val version: String,
+    val chainId: String, val nonce: String, val issuedAt: String, val expirationTime: String,
+)
+
+/** The wallet's answer: the account, the exact bytes it signed, and the signature. */
+class SignedIn(val address: String, val signedMessage: ByteArray, val signature: ByteArray)
+
+class SeekerWalletPort(
+    private val sc: SeekerConnect<ComponentActivity>,
+    private val prefs: SharedPreferences? = null,
+) : WalletPort {
+    private companion object { const val REFUSES_REAUTH = "wallet_refuses_reauthorization" }
+
     override val address: Flow<String?> = sc.authorization.map { it?.accounts?.firstOrNull()?.address }
 
     override suspend fun restore(): String? = sc.restore()?.accounts?.firstOrNull()?.address
@@ -38,28 +56,37 @@ class SeekerWalletPort(private val sc: SeekerConnect<ComponentActivity>) : Walle
     override suspend fun connect(host: ComponentActivity) = guard { sc.connect(host).accounts.first().address }
 
     override suspend fun signMessage(host: ComponentActivity, address: String, message: ByteArray) =
-        guard { retryFresh(host, address) { signMessages(listOf(address), listOf(message)).single() } }
+        guard { withAuthorization(host, address) { signMessages(listOf(address), listOf(message)).single() } }
 
-    // The authorization and the signature come from the same session. Some wallets (Phantom with an
-    // unverified app identity) silently refuse to reuse a token in a second session, so signing in
-    // right after connecting must not depend on reauthorization.
-    override suspend fun connectAndSign(host: ComponentActivity, message: suspend (String) -> ByteArray) = guard {
-        sc.transact(host) { auth ->
-            val addr = auth.accounts.first().address
-            addr to signMessages(listOf(addr), listOf(message(addr))).single()
+    // A fresh authorization every time: the stored one is forgotten first, so the wallet never has to
+    // accept a reauthorization (Phantom refuses those from apps it cannot verify). The wallet signs
+    // inside the authorize request, so nothing waits on Chebler's network while the wallet is open.
+    override suspend fun signIn(host: ComponentActivity, request: SignInRequest, expected: String?) = guard {
+        sc.disconnect()
+        val r = sc.signIn(host, SeekerSignInPayload(
+            domain = request.domain, statement = request.statement, uri = request.uri, version = request.version,
+            chainId = request.chainId, nonce = request.nonce, issuedAt = request.issuedAt, expirationTime = request.expirationTime,
+        ))
+        if (expected != null && r.address != expected) {
+            sc.disconnect()
+            throw WrongAccountException(expected)
         }
+        SignedIn(r.address, r.signedMessage, r.signature)
     }
 
     /** Sign only. We broadcast ourselves so the signature is known and saved before sending. */
     override suspend fun signTransaction(host: ComponentActivity, wire: ByteArray) =
-        guard { retryFresh(host, sc.authorization.value?.accounts?.firstOrNull()?.address) { signTransactions(listOf(wire)).single() } }
+        guard { withAuthorization(host, sc.authorization.value?.accounts?.firstOrNull()?.address) { signTransactions(listOf(wire)).single() } }
 
     /**
-     * Runs [op] in one wallet session. If the wallet refuses to reuse the stored authorization, Seeker
-     * Connect discards it; one fresh attempt then asks the user to approve the connection and the
-     * request together. The fresh authorization must be for the same account.
+     * Runs [op] in one wallet session for the [expected] account.
+     *
+     * Normally that replays the stored authorization. A wallet that refused a reauthorization once is
+     * remembered, and from then on each request starts with a fresh authorization, which the user
+     * approves together with the request in a single wallet visit. The first refusal is retried that
+     * way after Chebler is back in front.
      */
-    private suspend fun <T> retryFresh(host: ComponentActivity, expected: String?, op: suspend SeekerWallet.() -> T): T {
+    private suspend fun <T> withAuthorization(host: ComponentActivity, expected: String?, op: suspend SeekerWallet.() -> T): T {
         val run: suspend () -> T = {
             sc.transact(host) { auth ->
                 val addr = auth.accounts.firstOrNull()?.address
@@ -67,13 +94,23 @@ class SeekerWalletPort(private val sc: SeekerConnect<ComponentActivity>) : Walle
                 op()
             }
         }
+        if (refusesReauthorization() && sc.authorization.value != null) sc.disconnect()
+        val replayed = sc.authorization.value != null
         return try {
             run()
         } catch (e: SeekerConnectException) {
-            if (e.code != SeekerConnectException.Code.AUTHORIZATION_DECLINED || sc.authorization.value != null) throw e
+            if (e.code != SeekerConnectException.Code.AUTHORIZATION_DECLINED || !replayed) throw e
+            rememberRefusal()
+            // Opening the wallet again while it is still closing makes the next launch time out.
+            host.lifecycle.withResumed { }
+            delay(800)
+            if (sc.authorization.value != null) sc.disconnect()
             run()
         }
     }
+
+    private fun refusesReauthorization() = prefs?.getBoolean(REFUSES_REAUTH, false) == true
+    private fun rememberRefusal() { prefs?.edit()?.putBoolean(REFUSES_REAUTH, true)?.apply() }
 
     class WrongAccountException(val expected: String) :
         IllegalStateException("The wallet approved a different account. Switch to ${expected.take(4)}…${expected.takeLast(4)} in your wallet and try again.")

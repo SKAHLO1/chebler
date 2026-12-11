@@ -51,6 +51,7 @@ class Graph(app: Application) {
             SharedPreferencesAuthorizationCache(app),
             walletDialogs,
         ),
+        app.getSharedPreferences("chebler.wallet", android.content.Context.MODE_PRIVATE),
     )
 }
 

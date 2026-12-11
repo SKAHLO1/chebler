@@ -23,12 +23,17 @@ class SessionManager(private val api: Api, private val store: SessionStore, priv
         return runCatching { api.refresh(s, now()) }.getOrNull()?.also(store::save)
     }
 
-    /** Sign a server challenge with the wallet. Only called from an explicit user action. */
-    suspend fun signIn(host: ComponentActivity, wallet: WalletPort, address: String): WalletResult<Session> = lock.withLock {
-        val ch = api.challenge(address)
-        when (val r = wallet.signMessage(host, address, ch.message.toByteArray(Charsets.UTF_8))) {
+    /**
+     * Sign in with Solana: the wallet approves a fresh connection and signs the server's challenge in
+     * the same request, so nothing waits on the network while the wallet is open and no stored
+     * authorization has to be reused. [expected] pins the account when re-signing an existing wallet.
+     * Only called from an explicit user action.
+     */
+    suspend fun signIn(host: ComponentActivity, wallet: WalletPort, expected: String?): WalletResult<Session> = lock.withLock {
+        val req = api.signInChallenge()
+        when (val r = wallet.signIn(host, req, expected)) {
             is WalletResult.Ok -> {
-                val s = api.verify(address, ch.nonce, app.chebler.core.b58(r.value), now())
+                val s = api.verify(r.value.address, req.nonce, app.chebler.core.b58(r.value.signature), now(), r.value.signedMessage)
                 store.save(s)
                 WalletResult.Ok(s)
             }
@@ -38,24 +43,8 @@ class SessionManager(private val api: Api, private val store: SessionStore, priv
         }
     }
 
-    /**
-     * Connect the wallet and sign the server challenge in one wallet visit. The challenge is requested
-     * for the address the wallet just approved, inside the same session.
-     */
-    suspend fun connectAndSignIn(host: ComponentActivity, wallet: WalletPort): WalletResult<Session> = lock.withLock {
-        var ch: Api.Challenge? = null
-        when (val r = wallet.connectAndSign(host) { addr -> api.challenge(addr).also { ch = it }.message.toByteArray(Charsets.UTF_8) }) {
-            is WalletResult.Ok -> {
-                val (addr, sig) = r.value
-                val s = api.verify(addr, ch!!.nonce, app.chebler.core.b58(sig), now())
-                store.save(s)
-                WalletResult.Ok(s)
-            }
-            WalletResult.Cancelled -> WalletResult.Cancelled
-            is WalletResult.Declined -> r
-            is WalletResult.Failed -> r
-        }
-    }
+    /** Connect and sign in with one wallet approval. */
+    suspend fun connectAndSignIn(host: ComponentActivity, wallet: WalletPort): WalletResult<Session> = signIn(host, wallet, null)
 
     fun forgetAll() = store.clearAll()
 }

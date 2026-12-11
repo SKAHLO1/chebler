@@ -73,7 +73,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
-        _s.update { it.copy(busy = true, message = null, connectStep = if (graph.api.configured) "Approve the connection, then sign the sign-in message" else "Approve the connection in your wallet") }
+        _s.update { it.copy(busy = true, message = null, connectStep = if (graph.api.configured) "Approve the connection and sign in, in your wallet" else "Approve the connection in your wallet") }
         // Wake the API while the user is in the wallet, so sign-in does not wait for a cold start.
         viewModelScope.launch { graph.api.warmUp() }
         if (graph.api.configured) {
@@ -118,7 +118,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 host.lifecycle.withResumed { }
                 delay(400)
             }
-            _s.update { it.copy(connectStep = "Sign the one-time sign-in message in your wallet") }
+            _s.update { it.copy(connectStep = "Approve the connection and sign in, in your wallet") }
             when (val r = graph.sessions.signIn(host, graph.wallet, addr)) {
                 is WalletResult.Ok -> r.value.also { s -> _s.update { it.copy(session = s, message = null) } }
                 WalletResult.Cancelled -> null

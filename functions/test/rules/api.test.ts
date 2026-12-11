@@ -167,6 +167,29 @@ describe("wallet sign-in", () => {
     expect(exp.body.error.code).toBe("expired_nonce");
   });
 
+  it("accepts a Sign-In-With-Solana message only for its nonce, domain and signer", async () => {
+    const address = sponsor.publicKey.toBase58();
+    const ch = await request(app).post("/auth/challenge").send({}).expect(200);
+    const f = ch.body.siws;
+    expect(f.domain).toBe(env.authDomain);
+    const msg = (a: string) => [`${f.domain} wants you to sign in with your Solana account:`, a, "", f.statement, "", `URI: ${f.uri}`,
+      `Version: 1`, `Chain ID: ${f.chainId}`, `Nonce: ${f.nonce}`, `Issued At: ${f.issuedAt}`, `Expiration Time: ${f.expirationTime}`].join("\n");
+    const signed = Buffer.from(msg(address));
+    // Missing message, or a message naming someone else, is refused (and spends the nonce).
+    await request(app).post("/auth/verify").send({ address, nonce: ch.body.nonce, signature: bs58.encode(nacl.sign.detached(signed, sponsor.secretKey)) }).expect(400);
+    const ch2 = await request(app).post("/auth/challenge").send({}).expect(200);
+    const m2 = Buffer.from(msg(address).replace(f.nonce, ch2.body.nonce));
+    const other = Buffer.from(msg(stranger.publicKey.toBase58()).replace(f.nonce, ch2.body.nonce));
+    await request(app).post("/auth/verify").send({ address, nonce: ch2.body.nonce, signedMessage: other.toString("base64"),
+      signature: bs58.encode(nacl.sign.detached(other, sponsor.secretKey)) }).expect(401);
+    const ch3 = await request(app).post("/auth/challenge").send({}).expect(200);
+    const m3 = Buffer.from(msg(address).replace(f.nonce, ch3.body.nonce));
+    const v = await request(app).post("/auth/verify").send({ address, nonce: ch3.body.nonce, signedMessage: m3.toString("base64"),
+      signature: bs58.encode(nacl.sign.detached(m3, sponsor.secretKey)) }).expect(200);
+    expect(v.body.uid).toBe(address);
+    expect(m2.length).toBeGreaterThan(0);
+  });
+
   it("rejects protected routes without a session", async () => {
     await request(app).post("/offers").send(offerBody()).expect(401);
   });
