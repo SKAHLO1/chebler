@@ -4,6 +4,13 @@ Chebler is an escrow service for paid work on Solana. A sponsor offers a contrib
 
 > Chebler currently runs on Solana **devnet**. All assets are test tokens with no monetary value.
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Chebler home screen: the animated background with the headline and the Google and email sign-in options" width="270">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/connect-wallet.png" alt="Chebler offer inbox after sign-in, with the Connect wallet button" width="270">
+</p>
+<p align="center"><sub>Home screen with sign-in &nbsp;·&nbsp; Offer inbox before a wallet is connected</sub></p>
+
 ## How it works
 
 ### Roles
@@ -55,6 +62,8 @@ Mutual cancellation needs approval from both sponsor and contributor. It is avai
 - **Earned claims never expire.** After approval, a ruling for the contributor, or a lapsed review window, the contributor can claim at any time.
 
 ## System architecture
+
+![Chebler architecture: the Android app, the cloud API and tasks, the Solana program, the shared canonical encoding, and the external services they use](docs/architecture.webp)
 
 | Component | Location | Role |
 |---|---|---|
