@@ -47,7 +47,7 @@ class SeekerWalletPort(private val sc: SeekerConnect<ComponentActivity>) : Walle
             SeekerConnectException.Code.CANCELLED -> WalletResult.Cancelled
             SeekerConnectException.Code.REQUEST_DECLINED, SeekerConnectException.Code.AUTHORIZATION_DECLINED ->
                 WalletResult.Declined("The wallet declined the request")
-            SeekerConnectException.Code.NO_WALLET_FOUND -> WalletResult.Failed(e.code.name, "No Solana wallet app is installed")
+            SeekerConnectException.Code.NO_WALLET_FOUND -> WalletResult.Failed(e.code.name, "No Solana wallet app is installed. Install a wallet that supports devnet, such as Solflare or Phantom, then try again.")
             SeekerConnectException.Code.ASSOCIATION_FAILED -> WalletResult.Failed(e.code.name, "The wallet did not respond in time")
             SeekerConnectException.Code.SESSION_CLOSED -> WalletResult.Failed(e.code.name, "The wallet session closed before signing finished")
             else -> WalletResult.Failed(e.code.name, e.message ?: "Wallet error")
