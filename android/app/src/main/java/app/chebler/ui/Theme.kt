@@ -43,11 +43,13 @@ object Cb {
 
 /** accent = slate (brand, eyebrows, selected outlines); mint = mist selection fill; action = primary fill; sheet = content surface. */
 data class CbColors(val paper: Color, val ink: Color, val muted: Color, val accent: Color, val mint: Color, val border: Color, val error: Color, val wash: Color,
-                    val action: Color, val onAction: Color, val sheet: Color, val gradientStart: Color)
+                    val action: Color, val onAction: Color, val sheet: Color, val gradientStart: Color,
+                    /** Soft fill for grouped rows and cards on the sheet; replaces hairline dividers. */
+                    val tile: Color = wash, val tileIcon: Color = Color.White)
 
 private val Light = CbColors(Cb.Paper, Cb.Ink, Cb.Muted, Cb.Slate, Cb.Mist, Cb.Border, Cb.Error, Cb.Wash, Cb.Slate, Color.White, Cb.Sheet, Cb.GradientStart)
 private val Night = CbColors(Cb.NightPaper, Cb.NightInk, Cb.NightMuted, Cb.NightSlate, Cb.NightMist, Cb.NightBorder, Color(0xFFF0A3B0), Color(0xFF1A1F2C),
-    Cb.NightSlate, Cb.NightPaper, Color(0xFF181C28), Color(0xFF1C2233))
+    Cb.NightSlate, Cb.NightPaper, Color(0xFF181C28), Color(0xFF1C2233), tile = Color(0xFF222838), tileIcon = Color(0xFF2D3550))
 
 val LocalCb = staticCompositionLocalOf { Light }
 
