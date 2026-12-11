@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -105,6 +106,8 @@ class DeniedNotificationsTest {
         ui.executeShellCommand("pm revoke $pkg android.permission.POST_NOTIFICATIONS").close()
         ui.executeShellCommand("pm set-permission-flags $pkg android.permission.POST_NOTIFICATIONS user-fixed").close()
         rule.onNodeWithContentDescription("Wallet and settings").performClick()
+        // Scroll the section below the switch into view so the switch clears the floating dock.
+        rule.onNodeWithText("Test tokens").performScrollTo()
         rule.onNodeWithContentDescription("Deadline reminders").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Notifications are off", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Off by default", substring = true).assertIsDisplayed()
