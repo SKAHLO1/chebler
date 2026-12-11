@@ -49,7 +49,8 @@ fun FaucetPanel(app: AppViewModel, s: AppState, host: ComponentActivity) {
     if (wallet == null) {
         Muted("Connect a wallet to receive test tokens.")
         Primary("Connect wallet", busy = s.busy) { app.connect(host) }
-        s.message?.let { Note(it, NoteKind.Warning) }
+        ConnectProgress(s.connectStep)
+        if (s.connectStep == null) s.message?.let { Note(it, NoteKind.Warning) }
         Secondary("Get devnet SOL for fees") { uri.openUri(SOL_FAUCET_URL) }
         return
     }
@@ -93,7 +94,8 @@ fun FaucetPanel(app: AppViewModel, s: AppState, host: ComponentActivity) {
             Note("Sent to ${shortAddress(wallet)}. Balances update once the transfer confirms.", NoteKind.Success)
             ExplorerLink("View the transfer", r.getString("explorer"))
         }
-        error?.let { Note(it, NoteKind.Error) }
+        ConnectProgress(s.connectStep)
+        if (s.connectStep == null) error?.let { Note(it, NoteKind.Error) }
     }
     Secondary("Get devnet SOL for fees") { uri.openUri(SOL_FAUCET_URL) }
     Secondary(if (copied) "Wallet address copied" else "Copy wallet address") { clip.setText(AnnotatedString(wallet)); copied = true }

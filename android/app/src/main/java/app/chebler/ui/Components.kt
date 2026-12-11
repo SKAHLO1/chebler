@@ -65,6 +65,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -322,6 +324,19 @@ fun Note(text: String, kind: NoteKind = NoteKind.Info) {
 }
 
 enum class NoteKind { Info, Warning, Error, Success }
+
+/** Live progress of a wallet connection or sign-in, announced to screen readers as it changes. */
+@Composable
+fun ConnectProgress(step: String?) {
+    if (step == null) return
+    val cb = LocalCb.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(cb.mint)
+        .padding(horizontal = 14.dp, vertical = 12.dp)
+        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = cb.accent)
+        Text(step, style = CbType.small.copy(fontWeight = FontWeight.Medium), color = cb.ink, modifier = Modifier.padding(start = 10.dp))
+    }
+}
 
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, supporting: String? = null, error: String? = null, mono: Boolean = false) {

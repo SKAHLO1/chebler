@@ -121,8 +121,9 @@ fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: Na
                 if (s.wallet == null) {
                     Muted("Inspect offers and agreements without a wallet. Connect when you are ready to act.")
                     Primary("Connect wallet", busy = s.busy) { app.connect(host) }
-                } else Muted("Signed in as ${shortAddress(s.wallet)} on ${app.graph.config.cluster}.")
-                s.message?.let { Note(it, NoteKind.Warning) }
+                } else Muted("Connected as ${shortAddress(s.wallet)} on ${app.graph.config.cluster}.")
+                ConnectProgress(s.connectStep)
+                if (s.connectStep == null) s.message?.let { Note(it, NoteKind.Warning) }
                 s.pending.forEach { p ->
                     Note("Pending ${p.summary}: ${shortAddress(p.signature)}. Checking chain before anything is rebuilt.")
                 }
@@ -303,10 +304,14 @@ fun SettingsScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
             Stat("Config version", cfg.configVersion)
             if (s.wallet == null) Primary("Connect wallet", busy = s.busy) { app.connect(host) }
             else {
+                // After a failed or cancelled sign-in, one clear way to try again.
+                if (app.graph.api.configured && s.session == null && s.connectStep == null && s.message != null)
+                    Primary("Try signing in again") { scope.launch { app.ensureSession(host) } }
                 Secondary("Disconnect") { app.disconnect() }
             }
+            ConnectProgress(s.connectStep)
             // Wallet and sign-in failures land here; without this, a failed connect looked like a dead button.
-            s.message?.let { Note(it, NoteKind.Warning) }
+            if (s.connectStep == null) s.message?.let { Note(it, NoteKind.Warning) }
             if (s.account != null) {
                 Secondary("Sign out") { app.signOut(host) }
                 Muted("Signing out also disconnects your wallet on this device. Your agreements stay on chain.")

@@ -9,7 +9,17 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** Network failure that the UI distinguishes from a server answer. */
-class OfflineException(cause: Throwable) : IOException("You appear to be offline", cause)
+open class OfflineException(cause: Throwable, message: String = "You appear to be offline. Check your connection and try again.") : IOException(message, cause)
+
+/**
+ * The device is online but the server did not answer in time. The API's free hosting sleeps when idle
+ * and takes up to a minute to wake, so this is not reported as being offline.
+ */
+class ServerSlowException(cause: Throwable) : OfflineException(cause,
+    "The Chebler server is taking a while to respond. It may be waking up; try again in a moment.")
+
+private fun networkFailure(e: IOException): OfflineException =
+    if (e is java.net.SocketTimeoutException) ServerSlowException(e) else OfflineException(e)
 
 class HttpException(val status: Int, val code: String, override val message: String, val retryAfterSec: Int? = null) : IOException(message)
 
@@ -18,7 +28,22 @@ internal suspend fun httpJson(
     url: String,
     body: JSONObject? = null,
     headers: Map<String, String> = emptyMap(),
-    timeoutMs: Int = 15_000,
+    timeoutMs: Int = 30_000,
+    // Reads are safe to repeat; a write is retried only when the caller says so.
+    retryOnTimeout: Boolean = method == "GET",
+): JSONObject = try {
+    httpOnce(method, url, body, headers, timeoutMs)
+} catch (e: ServerSlowException) {
+    if (!retryOnTimeout) throw e
+    httpOnce(method, url, body, headers, timeoutMs)
+}
+
+private suspend fun httpOnce(
+    method: String,
+    url: String,
+    body: JSONObject?,
+    headers: Map<String, String>,
+    timeoutMs: Int,
 ): JSONObject = withContext(Dispatchers.IO) {
     val c = try {
         (URL(url).openConnection() as HttpURLConnection).apply {
@@ -34,10 +59,10 @@ internal suspend fun httpJson(
             }
         }
     } catch (e: IOException) {
-        throw OfflineException(e)
+        throw networkFailure(e)
     }
     try {
-        val code = try { c.responseCode } catch (e: IOException) { throw OfflineException(e) }
+        val code = try { c.responseCode } catch (e: IOException) { throw networkFailure(e) }
         val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
         val json = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
         if (code !in 200..299) {

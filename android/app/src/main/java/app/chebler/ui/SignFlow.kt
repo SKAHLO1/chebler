@@ -20,6 +20,7 @@ import app.chebler.data.AppConfig
 import app.chebler.data.HttpException
 import app.chebler.data.InsufficientFunds
 import app.chebler.data.OfflineException
+import app.chebler.data.ServerSlowException
 import app.chebler.data.Prepared
 import app.chebler.data.TxEngine
 import app.chebler.data.TxPhase
@@ -71,6 +72,7 @@ class SignController(private val engine: TxEngine, private val wallet: WalletPor
         fun describe(e: Throwable): String = when (e) {
             is UnsafeTransaction -> "Refused before signing: ${e.message}"
             is InsufficientFunds -> e.message ?: "Insufficient funds"
+            is ServerSlowException -> "The Chebler server is waking up. Nothing was signed; try again in a moment."
             is OfflineException -> "You're offline. Nothing was signed; try again when connected."
             is HttpException -> when (e.code) {
                 "terms_locked" -> "Terms are locked: this agreement is already funded."

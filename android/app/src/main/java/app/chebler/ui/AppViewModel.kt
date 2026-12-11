@@ -3,6 +3,8 @@ package app.chebler.ui
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import app.chebler.CheblerApplication
@@ -14,6 +16,7 @@ import app.chebler.data.Session
 import app.chebler.data.TxPhase
 import app.chebler.wallet.WalletResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +32,8 @@ data class AppState(
     val pending: List<PendingTx> = emptyList(),
     val lastPhases: Map<String, TxPhase> = emptyMap(),
     val notificationsOptIn: Boolean = false,
+    /** What the wallet connection or sign-in is doing right now, for the progress line; null when idle. */
+    val connectStep: String? = null,
 )
 
 /** Wallet connection, wallet-bound session and recovery of signatures saved before process death. */
@@ -68,7 +73,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
-        _s.update { it.copy(busy = true, message = null) }
+        _s.update { it.copy(busy = true, message = null, connectStep = "Approve the connection in your wallet") }
+        // Wake the API while the user is in the wallet, so sign-in does not wait for a cold start.
+        viewModelScope.launch { graph.api.warmUp() }
         when (val r = graph.wallet.connect(host)) {
             is WalletResult.Ok -> {
                 _s.update { it.copy(wallet = r.value, message = null) }
@@ -81,7 +88,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             is WalletResult.Declined -> _s.update { it.copy(message = r.message) }
             is WalletResult.Failed -> _s.update { it.copy(message = r.message) }
         }
-        _s.update { it.copy(busy = false) }
+        _s.update { it.copy(busy = false, connectStep = null) }
     }
 
     /** Explicit sign-in: the wallet signs a one-time server challenge for this address only. */
@@ -91,6 +98,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         graph.sessions.silent(addr)?.let { s -> _s.update { it.copy(session = s) }; return s }
         if (!graph.api.configured) return null
         return try {
+            // The wallet can only be opened from the foreground. Right after a connect the wallet app is
+            // often still on screen; asking it to sign then would hang, so wait until Chebler is back.
+            if (!host.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                _s.update { it.copy(connectStep = "Return to Chebler to finish signing in") }
+                host.lifecycle.withResumed { }
+                delay(400)
+            }
+            _s.update { it.copy(connectStep = "Sign the one-time sign-in message in your wallet") }
             when (val r = graph.sessions.signIn(host, graph.wallet, addr)) {
                 is WalletResult.Ok -> r.value.also { s -> _s.update { it.copy(session = s, message = null) } }
                 WalletResult.Cancelled -> null
@@ -98,8 +113,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 is WalletResult.Failed -> { _s.update { it.copy(message = r.message) }; null }
             }
         } catch (e: Exception) {
-            _s.update { it.copy(message = "Sign-in failed: ${e.message}") }
+            _s.update { it.copy(message = "Sign-in didn't finish. ${e.message}") }
             null
+        } finally {
+            _s.update { it.copy(connectStep = null) }
         }
     }
 

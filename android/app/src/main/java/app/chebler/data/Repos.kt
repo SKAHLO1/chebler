@@ -54,6 +54,7 @@ class MarketRepo(private val api: Api, private val cache: SnapshotCache, private
         } catch (e: Exception) {
             val c = cache.getMarket(mint, amount)
             val msg = when (e) {
+                is ServerSlowException -> "Server waking up; showing the last saved data"
                 is OfflineException -> "Offline"
                 is HttpException -> if (e.status == 429) "Market provider rate-limited; retry in ${e.retryAfterSec ?: 60}s" else e.message
                 else -> "Market data unavailable"
