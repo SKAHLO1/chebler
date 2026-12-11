@@ -70,7 +70,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
         _s.update { it.copy(busy = true, message = null) }
         when (val r = graph.wallet.connect(host)) {
-            is WalletResult.Ok -> _s.update { it.copy(message = null) }
+            is WalletResult.Ok -> {
+                _s.update { it.copy(wallet = r.value, message = null) }
+                // Connecting is the explicit moment to sign in too: the wallet signs the API's one-time
+                // challenge right away, so the app is fully ready. Cancelling leaves the wallet connected,
+                // and any later action that needs the API asks again.
+                if (graph.api.configured) ensureSession(host)
+            }
             WalletResult.Cancelled -> Unit
             is WalletResult.Declined -> _s.update { it.copy(message = r.message) }
             is WalletResult.Failed -> _s.update { it.copy(message = r.message) }
@@ -86,7 +92,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!graph.api.configured) return null
         return try {
             when (val r = graph.sessions.signIn(host, graph.wallet, addr)) {
-                is WalletResult.Ok -> r.value.also { s -> _s.update { it.copy(session = s) } }
+                is WalletResult.Ok -> r.value.also { s -> _s.update { it.copy(session = s, message = null) } }
                 WalletResult.Cancelled -> null
                 is WalletResult.Declined -> { _s.update { it.copy(message = r.message) }; null }
                 is WalletResult.Failed -> { _s.update { it.copy(message = r.message) }; null }
