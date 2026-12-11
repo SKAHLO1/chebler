@@ -7,10 +7,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import app.chebler.CheblerApplication
 import app.chebler.Graph
+import app.chebler.data.Account
+import app.chebler.data.AccountException
 import app.chebler.data.PendingTx
 import app.chebler.data.Session
 import app.chebler.data.TxPhase
 import app.chebler.wallet.WalletResult
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class AppState(
+    val account: Account? = null,
     val wallet: String? = null,
     val session: Session? = null,
     val busy: Boolean = false,
@@ -30,7 +34,7 @@ data class AppState(
 /** Wallet connection, wallet-bound session and recovery of signatures saved before process death. */
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val graph: Graph = (app as CheblerApplication).graph
-    private val _s = MutableStateFlow(AppState(notificationsOptIn = graph.prefs.get("notifications") == "on"))
+    private val _s = MutableStateFlow(AppState(account = graph.accounts.load(), notificationsOptIn = graph.prefs.get("notifications") == "on"))
     val state: StateFlow<AppState> = _s.asStateFlow()
 
     init {
@@ -106,6 +110,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!graph.api.configured) return@launch
         val session = if (on) ensureSession(host) else _s.value.session
         if (session != null) app.chebler.push.Push.sync(host, graph.api, session, graph.prefs, on)?.let { m -> _s.update { it.copy(message = m) } }
+    }
+
+    // ------------------------------------------------------------ account
+
+    /** The home screen gates the app only when this build can reach Firebase Authentication. */
+    val accountRequired: Boolean get() = graph.accountApi.configured
+
+    fun signInWithGoogle(host: ComponentActivity) = accountAction(host.lifecycleScope) {
+        graph.google.idToken(host)?.let { graph.accountApi.signInWithGoogle(it) }
+    }
+
+    fun signInWithEmail(email: String, password: String) = accountAction { graph.accountApi.signIn(email, password) }
+
+    fun createAccount(email: String, password: String) = accountAction { graph.accountApi.signUp(email, password) }
+
+    /** Returns true when Firebase accepted the request; it never reveals whether the email has an account. */
+    suspend fun sendPasswordReset(email: String): Boolean = try {
+        graph.accountApi.sendPasswordReset(email); true
+    } catch (e: AccountException) {
+        _s.update { it.copy(message = e.message) }; false
+    }
+
+    private fun accountAction(scope: CoroutineScope = viewModelScope, block: suspend () -> Account?) = scope.launch {
+        _s.update { it.copy(busy = true, message = null) }
+        try {
+            block()?.let { a -> graph.accounts.save(a); _s.update { it.copy(account = a) } }
+        } catch (e: AccountException) {
+            _s.update { it.copy(message = e.message) }
+        } finally {
+            _s.update { it.copy(busy = false) }
+        }
+    }
+
+    /** Signing out also disconnects the wallet and forgets wallet sessions, so the next person starts clean. */
+    fun signOut(host: ComponentActivity) = host.lifecycleScope.launch {
+        graph.google.clear(host)
+        graph.accounts.clear()
+        graph.wallet.disconnect()
+        graph.sessions.forgetAll()
+        _s.update { it.copy(account = null, wallet = null, session = null, message = null) }
     }
 
     fun dismissMessage() = _s.update { it.copy(message = null) }

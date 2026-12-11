@@ -3,7 +3,10 @@ package app.chebler
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import app.chebler.data.AccountApi
+import app.chebler.data.AccountStore
 import app.chebler.data.Api
+import app.chebler.data.GoogleSignIn
 import app.chebler.data.AppConfig
 import app.chebler.data.MarketRepo
 import app.chebler.data.PendingStore
@@ -33,6 +36,9 @@ class Graph(app: Application) {
     val markets = MarketRepo(api, snapshots)
     val tx = TxEngine(config, rpc, api, pending, snapshots)
     val prefs = PrefsKeyValue(app, "chebler.prefs")
+    val accountApi = AccountApi(BuildConfig.FIREBASE_WEB_API_KEY)
+    val accounts = AccountStore(PrefsKeyValue(app, "chebler.account"))
+    val google = GoogleSignIn(BuildConfig.GOOGLE_WEB_CLIENT_ID)
 
     val walletDialogs = SeekerConnectDialogState()
     val wallet: WalletPort = SeekerWalletPort(
