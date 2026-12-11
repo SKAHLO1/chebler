@@ -76,6 +76,26 @@ class TxVerifierTest {
         assertThrows(UnsafeTransaction::class.java) { TxVerifier.verify(w, me, good) }
     }
 
+    @Test fun acceptsWalletComputeBudgetButNothingElse() {
+        val me = actor("approve")
+        val good = program.build(ActionKind.Approve, agr, me)
+        val cb = app.chebler.core.TxVerifier.COMPUTE_BUDGET
+        fun le(v: Long, n: Int) = ByteArray(n) { i -> (v ushr (8 * i)).toByte() }
+        val limit = Instruction(cb, emptyList(), byteArrayOf(2) + le(200_000, 4))
+        val price = Instruction(cb, emptyList(), byteArrayOf(3) + le(50_000, 8))
+        fun signed(vararg ixs: Instruction) = LegacyTx.wire(LegacyTx.compile(me, v.getString("blockhash"), ixs.toList()), 1)
+        TxVerifier.verify(signed(limit, price, good), me, good)
+        TxVerifier.verify(signed(good, limit), me, good)
+        // a huge priority fee, a duplicate, an unknown budget op, or budget with accounts are refused
+        val greedy = Instruction(cb, emptyList(), byteArrayOf(3) + le(1_000_000_000_000, 8))
+        assertThrows(UnsafeTransaction::class.java) { TxVerifier.verify(signed(limit, greedy, good), me, good) }
+        assertThrows(UnsafeTransaction::class.java) { TxVerifier.verify(signed(limit, limit, good), me, good) }
+        assertThrows(UnsafeTransaction::class.java) { TxVerifier.verify(signed(Instruction(cb, emptyList(), byteArrayOf(1) + le(32_768, 4)), good), me, good) }
+        assertThrows(UnsafeTransaction::class.java) { TxVerifier.verify(signed(Instruction(cb, listOf(AccountMeta(agr.sponsor, false, true)), byteArrayOf(2) + le(1, 4)), good), me, good) }
+        // budget instructions never stand in for the Chebler instruction
+        assertThrows(UnsafeTransaction::class.java) { TxVerifier.verify(signed(limit, price), me, good) }
+    }
+
     @Test fun refusesUnknownProgram() {
         val me = actor("approve")
         val good = program.build(ActionKind.Approve, agr, me)

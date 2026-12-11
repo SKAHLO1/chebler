@@ -1,6 +1,7 @@
 package app.chebler.data
 
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.withResumed
 import app.chebler.wallet.WalletPort
 import app.chebler.wallet.WalletResult
 import kotlinx.coroutines.sync.Mutex
@@ -33,7 +34,11 @@ class SessionManager(private val api: Api, private val store: SessionStore, priv
         val req = api.signInChallenge()
         when (val r = wallet.signIn(host, req, expected)) {
             is WalletResult.Ok -> {
-                val s = api.verify(r.value.address, req.nonce, app.chebler.core.b58(r.value.signature), now(), r.value.signedMessage)
+                // The wallet hands back control before Android treats Chebler as foreground again, and
+                // some systems (HyperOS) block a background app's network. Send only once Chebler is
+                // in front, and retry a request that never left the phone (it spends no nonce).
+                host.lifecycle.withResumed { }
+                val s = sendUnsent { api.verify(r.value.address, req.nonce, app.chebler.core.b58(r.value.signature), now(), r.value.signedMessage) }
                 store.save(s)
                 WalletResult.Ok(s)
             }
@@ -47,6 +52,21 @@ class SessionManager(private val api: Api, private val store: SessionStore, priv
     suspend fun connectAndSignIn(host: ComponentActivity, wallet: WalletPort): WalletResult<Session> = signIn(host, wallet, null)
 
     fun forgetAll() = store.clearAll()
+
+    /** Retries [block] only while it fails before reaching the server (no DNS, no route, refused). */
+    private suspend fun <T> sendUnsent(block: suspend () -> T): T {
+        repeat(4) { attempt ->
+            try {
+                return block()
+            } catch (e: OfflineException) {
+                val c = e.cause
+                val unsent = c is java.net.UnknownHostException || c is java.net.ConnectException || c is java.net.NoRouteToHostException
+                if (!unsent || e is ServerSlowException) throw e
+                kotlinx.coroutines.delay(1_000L * (attempt + 1))
+            }
+        }
+        return block()
+    }
 }
 
 /** Market view with an offline/stale fallback; never blocks a payment action. */

@@ -11,7 +11,8 @@
   "androidApp": {
     "packageName": "app.chebler1.devnet",
     "sha256CertFingerprints": [
-      "88:03:B1:24:E2:01:96:EB:38:FF:CD:6F:75:8A:7C:3D:7F:B2:21:FD:D7:5D:F0:CE:F4:0D:2D:C5:EF:B2:23:CF"
+      "88:03:B1:24:E2:01:96:EB:38:FF:CD:6F:75:8A:7C:3D:7F:B2:21:FD:D7:5D:F0:CE:F4:0D:2D:C5:EF:B2:23:CF",
+      "8D:59:B5:EC:F1:51:A5:E3:15:87:C0:4A:25:AC:61:6E:96:C6:B2:A1:7B:0B:A9:02:68:74:1F:01:D0:3B:C6:4A"
     ]
   },
   "mints": [

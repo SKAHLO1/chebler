@@ -161,8 +161,13 @@ object TxVerifier {
         val tx = try { LegacyTx.decode(wire) } catch (e: Exception) { throw UnsafeTransaction("Malformed transaction: ${e.message}") }
         if (!tx.feePayer.same(wallet)) throw UnsafeTransaction("Fee payer is not your wallet")
         if (tx.numRequiredSignatures != 1 || tx.signatureCount != 1) throw UnsafeTransaction("Unexpected additional signers")
-        if (tx.instructions.size != 1) throw UnsafeTransaction("Transaction contains ${tx.instructions.size} instructions; expected 1")
-        val ix = tx.instructions.single()
+        // Wallets (Phantom) may add Compute Budget instructions to set their own priority fee. Those are
+        // accepted only in their plain form: no accounts, at most one unit limit and one unit price, and a
+        // bounded total fee. Anything else besides our single instruction is refused.
+        val (budget, rest) = tx.instructions.partition { it.programId.same(COMPUTE_BUDGET) }
+        checkComputeBudget(budget)
+        if (rest.size != 1) throw UnsafeTransaction("Transaction contains ${rest.size} program instructions; expected 1")
+        val ix = rest.single()
         if (!ix.programId.same(expected.programId)) throw UnsafeTransaction("Unknown program ${ix.programId}")
         if (!ix.data.contentEquals(expected.data)) throw UnsafeTransaction("Instruction data differs from the action you chose")
         if (ix.accounts.size != expected.accounts.size) throw UnsafeTransaction("Account list differs")
@@ -173,8 +178,35 @@ object TxVerifier {
             if (m.isSigner != m.pubkey.same(wallet)) throw UnsafeTransaction("Unexpected signer ${shortAddress(m.pubkey.base58)}")
             if (m.isWritable != (m.pubkey.base58 in writable)) throw UnsafeTransaction("Unexpected write access for account #$i")
         }
-        val referenced = (expected.accounts.map { it.pubkey.base58 } + expected.programId.base58 + wallet.base58).toSet()
+        val referenced = (expected.accounts.map { it.pubkey.base58 } + expected.programId.base58 + wallet.base58 +
+            (if (budget.isEmpty()) emptyList() else listOf(COMPUTE_BUDGET.base58))).toSet()
         if (tx.keys.map { it.base58 }.toSet() != referenced) throw UnsafeTransaction("Transaction references unexpected accounts")
         return tx
+    }
+
+    val COMPUTE_BUDGET: Pubkey = Pubkey.of("ComputeBudget111111111111111111111111111111")
+
+    /** Highest priority fee a wallet may attach: 0.01 SOL. */
+    const val MAX_PRIORITY_FEE_LAMPORTS = 10_000_000L
+
+    private fun checkComputeBudget(ixs: List<Instruction>) {
+        var limit: Long? = null
+        var microLamportsPerCu: Long? = null
+        for (ix in ixs) {
+            if (ix.accounts.isNotEmpty()) throw UnsafeTransaction("Compute Budget instruction names accounts")
+            val d = ix.data
+            fun le(from: Int, n: Int): Long { var v = 0L; for (i in n - 1 downTo 0) v = (v shl 8) or (d[from + i].toLong() and 0xff); return v }
+            when {
+                d.size == 5 && d[0] == 2.toByte() && limit == null -> limit = le(1, 4)
+                d.size == 9 && d[0] == 3.toByte() && microLamportsPerCu == null -> {
+                    microLamportsPerCu = le(1, 8).also { if (it < 0) throw UnsafeTransaction("Priority fee too high") }
+                }
+                else -> throw UnsafeTransaction("Unexpected Compute Budget instruction")
+            }
+        }
+        val price = microLamportsPerCu ?: return
+        val units = (limit ?: 1_400_000L).coerceAtMost(1_400_000L)
+        val fee = java.math.BigInteger.valueOf(price).multiply(java.math.BigInteger.valueOf(units)).divide(java.math.BigInteger.valueOf(1_000_000L))
+        if (fee > java.math.BigInteger.valueOf(MAX_PRIORITY_FEE_LAMPORTS)) throw UnsafeTransaction("Wallet priority fee is above ${MAX_PRIORITY_FEE_LAMPORTS / 1_000_000_000.0} SOL")
     }
 }

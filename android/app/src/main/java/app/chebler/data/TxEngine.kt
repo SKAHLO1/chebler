@@ -173,9 +173,12 @@ class TxEngine(
             is WalletResult.Declined -> { emit(TxPhase.Failed(r.message, canRetry = true)); return@flow }
             is WalletResult.Failed -> { emit(TxPhase.Failed(r.message, canRetry = true)); return@flow }
         }
+        var walletBlockhash = false
         try {
             val d = LegacyTx.decode(signed)
             val original = LegacyTx.decode(p.wire)
+            walletBlockhash = d.recentBlockhash != original.recentBlockhash
+            if (walletBlockhash) android.util.Log.w("CheblerTx", "wallet replaced blockhash ${original.recentBlockhash} with ${d.recentBlockhash}")
             if (!d.message.contentEquals(original.message)) {
                 // Some wallets add a priority fee; anything else is refused.
                 if (expected == null) throw UnsafeTransaction("The wallet changed the transaction")
@@ -194,7 +197,11 @@ class TxEngine(
         } catch (e: HttpException) {
             // Preflight rejection: the chain refused it, nothing landed.
             pending.remove(sig)
-            emit(TxPhase.Failed(explain(e.message), canRetry = true, signature = sig)); return@flow
+            android.util.Log.w("CheblerTx", "send rejected: ${e.message}")
+            val msg = if (walletBlockhash && e.message.contains("Blockhash not found", true))
+                "Your wallet signed for a different Solana network, so devnet does not recognise it. In Phantom, open Settings → Developer Settings and set the testnet network to Solana Devnet, then try again."
+            else explain(e.message)
+            emit(TxPhase.Failed(msg, canRetry = true, signature = sig)); return@flow
         } catch (e: OfflineException) {
             // Unknown whether it reached a leader: keep the record and poll.
         }

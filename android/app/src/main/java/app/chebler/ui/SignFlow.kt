@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import app.chebler.core.Instruction
 import app.chebler.core.Pubkey
 import app.chebler.core.UnsafeTransaction
@@ -36,17 +37,21 @@ data class SignState(
     val expected: Instruction? = null,
     val phase: TxPhase? = null,
     val error: String? = null,
+    val preparedAtMs: Long = 0,
 )
 
 /** One controller per screen: prepare → preview → wallet → pending → confirmed / failed. */
 class SignController(private val engine: TxEngine, private val wallet: WalletPort) {
     val state = MutableStateFlow(SignState())
 
+    private var build: (suspend () -> Prepared)? = null
+
     fun prepare(host: ComponentActivity, expected: Instruction?, block: suspend () -> Prepared) = host.lifecycleScope.launch {
+        build = block
         state.value = SignState(preparing = true, expected = expected)
         try {
             val p = block()
-            state.update { it.copy(preparing = false, prepared = p) }
+            state.update { it.copy(preparing = false, prepared = p, preparedAtMs = System.currentTimeMillis()) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -55,10 +60,27 @@ class SignController(private val engine: TxEngine, private val wallet: WalletPor
     }
 
     fun confirm(host: ComponentActivity, signer: Pubkey, onConfirmed: (String) -> Unit) {
-        val p = state.value.prepared ?: return
-        // Expired preview: never send a stale blockhash to the wallet.
+        val shown = state.value.prepared ?: return
         host.lifecycleScope.launch {
-            engine.signAndSend({ wire -> wallet.signTransaction(host, wire) }, signer, p, state.value.expected).collect { ph ->
+            // A blockhash lives about a minute. Reading the preview and approving in the wallet can take
+            // most of that, so rebuild from fresh chain state now unless the preview is only seconds old.
+            // If the rebuilt transaction says anything different, show it again instead of signing.
+            var p = shown
+            val rebuild = build
+            if (rebuild != null && System.currentTimeMillis() - state.value.preparedAtMs > FRESH_MS) {
+                state.update { it.copy(phase = TxPhase.Signing) }
+                val fresh = try { rebuild() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                    state.update { it.copy(phase = null, prepared = null, error = describe(e)) }; return@launch
+                }
+                if (summary(fresh) != summary(shown)) {
+                    state.update { it.copy(phase = null, prepared = fresh, preparedAtMs = System.currentTimeMillis()) }
+                    return@launch
+                }
+                p = fresh
+                state.update { it.copy(prepared = fresh, preparedAtMs = System.currentTimeMillis()) }
+            }
+            // Broadcast only once Chebler is in front again: some systems block a background app's network.
+            engine.signAndSend({ wire -> wallet.signTransaction(host, wire).also { host.lifecycle.withResumed { } } }, signer, p, state.value.expected).collect { ph ->
                 state.update { it.copy(phase = ph) }
                 if (ph is TxPhase.Confirmed) onConfirmed(ph.signature)
                 if (ph is TxPhase.Cancelled) state.update { it.copy(phase = null) }
@@ -66,9 +88,15 @@ class SignController(private val engine: TxEngine, private val wallet: WalletPor
         }
     }
 
+    private fun summary(p: Prepared) = with(p.preview) {
+        listOf(network, programId, action, agreement, feePayer) + transfers.map { "${it.label}|${it.mint.base58}|${it.to.base58}|${it.amount}|${it.decimals}" }
+    }
+
     fun reset() { state.value = SignState() }
 
     companion object {
+        private const val FRESH_MS = 2_000L
+
         fun describe(e: Throwable): String = when (e) {
             is UnsafeTransaction -> "Refused before signing: ${e.message}"
             is InsufficientFunds -> e.message ?: "Insufficient funds"

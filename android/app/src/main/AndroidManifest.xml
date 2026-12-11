@@ -42,6 +42,14 @@
                 <data android:scheme="https" android:host="chebler.app" android:pathPrefix="/o/" />
                 <data android:scheme="https" android:host="chebler.app" android:pathPrefix="/a/" />
             </intent-filter>
+            <!-- The MWA identity domain. Wallets (Phantom) check that the calling app is the verified
+                 handler for its identity URI's host, which must be the API that serves assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="chebler-api.onrender.com" android:pathPrefix="/app/" />
+            </intent-filter>
         </activity>
         <service android:name=".push.PushService" android:exported="false">
             <intent-filter>
