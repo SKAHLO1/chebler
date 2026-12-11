@@ -287,6 +287,10 @@ fun SettingsScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
         BackBar(nav)
         Overview("Wallet and settings", "Account", Art.Escrow, caption = "You sign every action yourself")
         Sheet {
+            s.account?.let { a ->
+                Stat("Account", a.label)
+                Stat("Signed in with", a.providerLabel)
+            }
             Stat("Wallet", s.wallet?.let(::shortAddress) ?: "Not connected")
             Stat("API session", when { !app.graph.api.configured -> "Chain-only build"; s.session != null -> "Signed in"; else -> "Not signed in" })
             Stat("Network", "Solana ${cfg.cluster}")
@@ -296,6 +300,10 @@ fun SettingsScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
             else {
                 if (app.graph.api.configured && s.session == null) Primary("Sign in with wallet") { scope.launch { app.ensureSession(host) } }
                 Secondary("Disconnect") { app.disconnect() }
+            }
+            if (s.account != null) {
+                Secondary("Sign out") { app.signOut(host) }
+                Muted("Signing out also disconnects your wallet on this device. Your agreements stay on chain.")
             }
             Section("Deadline reminders")
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
