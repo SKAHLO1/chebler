@@ -151,8 +151,10 @@ fun OfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, offerId
                     st.sponsorBalances?.let { (p, sb) ->
                         Stat("Your $pSym", p?.let { Units.format(it, pDec) } ?: "no token account")
                         Stat("Your $sSym", sb?.let { Units.format(it, sDec) } ?: "no token account")
-                        if ((p ?: BigInteger.ZERO) < Units.parseBase(t.projectAmount) || (sb ?: BigInteger.ZERO) < Units.parseBase(t.stableAmount))
-                            Note("Insufficient test tokens for both reserves. See the README for the test-asset faucet.", NoteKind.Warning)
+                        if ((p ?: BigInteger.ZERO) < Units.parseBase(t.projectAmount) || (sb ?: BigInteger.ZERO) < Units.parseBase(t.stableAmount)) {
+                            Note("Not enough test tokens for both reserves.", NoteKind.Warning)
+                            Secondary("Get test tokens") { nav.navigate(Routes.SETTINGS) }
+                        }
                     }
                     Muted("Deposits the complete project quantity and the complete stablecoin alternative in one transaction.")
                     if (ss.prepared == null) Primary("Fund both choices", enabled = st.consentRecorded, busy = ss.preparing) {

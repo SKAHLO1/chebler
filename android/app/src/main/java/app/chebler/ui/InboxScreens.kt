@@ -314,6 +314,7 @@ fun SettingsScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
             }
             if (denied) Note("Notifications are off for Chebler. Deadlines still appear in the inbox; you can enable notifications in system settings.", NoteKind.Warning)
             Muted("Off by default. Reminders carry no amounts or names, and are checked against chain before sending.")
+            FaucetPanel(app, s, host)
             Section("Test mints")
             cfg.mints.forEach { m ->
                 Stat("${m.symbol} → ${m.referenceSymbol} reference", if (m.devnetMint.isEmpty()) "not seeded" else shortAddress(m.devnetMint))

@@ -73,6 +73,12 @@ class Api(private val baseUrl: String, private val firebaseWebApiKey: String) {
     suspend fun listEvidence(s: Session, pda: String): JSONObject = httpJson("GET", u("/agreements/$pda/evidence"), null, auth(s))
     suspend fun receipt(sig: String): JSONObject { need(); return httpJson("GET", u("/receipts/$sig")) }
 
+    /** Devnet test-token faucet: what a claim gives and when this wallet can next claim. */
+    suspend fun faucetStatus(s: Session): JSONObject { need(); return httpJson("GET", u("/faucet"), null, auth(s)) }
+
+    /** Sends the fixed test-token amounts to the signed-in wallet; at most once a day. */
+    suspend fun claimFaucet(s: Session): JSONObject { need(); return httpJson("POST", u("/faucet"), JSONObject(), auth(s), timeoutMs = 60_000) }
+
     suspend fun registerDevice(s: Session, installationId: String, token: String, optedIn: Boolean): JSONObject =
         httpJson("POST", u("/me/devices"), JSONObject().put("installationId", installationId).put("token", token).put("optedIn", optedIn), auth(s))
 
