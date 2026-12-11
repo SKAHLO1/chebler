@@ -11,7 +11,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "app.chebler.devnet"
+        applicationId = "app.chebler1.devnet"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

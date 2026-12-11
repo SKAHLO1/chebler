@@ -60,7 +60,7 @@ Both entry points use the same routes, rules and idempotency: reminders are dedu
 1. Create the project and note its project ID.
 2. Build → Authentication → Get started. No sign-in providers are needed: the API issues custom tokens after verifying the wallet signature.
 3. Build → Firestore Database → Create database, production mode.
-4. Project settings → Add app → Android, package `app.chebler.devnet`, with the SHA-1 and SHA-256 of your signing key(s). Download `google-services.json` (never commit it) and copy four values into Gradle properties: `client[0].api_key[0].current_key` → `chebler.firebaseWebApiKey`, `client[0].client_info.mobilesdk_app_id` → `chebler.firebaseAppId`, `project_info.project_number` → `chebler.firebaseSenderId`, `project_info.project_id` → `chebler.firebaseProjectId`.
+4. Project settings → Add app → Android, package `app.chebler1.devnet`, with the SHA-1 and SHA-256 of your signing key(s). Download `google-services.json` (never commit it) and copy four values into Gradle properties: `client[0].api_key[0].current_key` → `chebler.firebaseWebApiKey`, `client[0].client_info.mobilesdk_app_id` → `chebler.firebaseAppId`, `project_info.project_number` → `chebler.firebaseSenderId`, `project_info.project_id` → `chebler.firebaseProjectId`.
 5. From the repo: `firebase use --add`, then `firebase deploy --only firestore,hosting`. This deploys the Firestore rules and indexes, plus Hosting for `.well-known/assetlinks.json`.
 
 **2. Service account for the API (Google Cloud console, same project)**
