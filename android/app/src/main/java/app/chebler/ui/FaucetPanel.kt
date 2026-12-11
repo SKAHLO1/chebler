@@ -48,6 +48,9 @@ fun FaucetPanel(app: AppViewModel, s: AppState, host: ComponentActivity) {
     val wallet = s.wallet
     if (wallet == null) {
         Muted("Connect a wallet to receive test tokens.")
+        Primary("Connect wallet", busy = s.busy) { app.connect(host) }
+        s.message?.let { Note(it, NoteKind.Warning) }
+        Secondary("Get devnet SOL for fees") { uri.openUri(SOL_FAUCET_URL) }
         return
     }
     if (!app.graph.api.configured) {
@@ -63,11 +66,17 @@ fun FaucetPanel(app: AppViewModel, s: AppState, host: ComponentActivity) {
         } else if (nextAt != null) {
             Muted("This wallet can claim again ${whenText(nextAt)}.")
         } else {
-            Primary(if (s.session == null) "Sign in with wallet to get test tokens" else "Get test tokens", busy = busy) {
+            if (s.session == null) Muted("Your wallet will ask you to sign a one-time sign-in message first.")
+            Primary("Get test tokens", busy = busy) {
                 scope.launch {
                     busy = true; error = null; result = null
                     try {
-                        val sess = app.ensureSession(host) ?: return@launch
+                        val sess = app.ensureSession(host)
+                        if (sess == null) {
+                            // Cancelled sign-ins stay quiet; real failures carry the wallet's reason.
+                            error = app.state.value.message
+                            return@launch
+                        }
                         result = app.graph.api.claimFaucet(sess)
                     } catch (e: HttpException) {
                         error = e.message
