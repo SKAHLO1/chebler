@@ -131,9 +131,10 @@ fun AgreementScreen(app: AppViewModel, s: AppState, host: ComponentActivity, pda
             val sAmt = "${Units.format(a.stableAmount, a.stableDecimals)} $sSym"
             Voucher(if (a.state == AgreementState.Closed) "Settled · devnet" else "Funded alternative · devnet", "$pAmt or $sAmt",
                 shortAddress(a.address.base58), "v${a.version} · nonce ${a.stateNonce}")
+            LifecycleTrack(a)
+            if (a.state != AgreementState.Closed) a.nextDeadline()?.let { (l, t) -> DeadlineRing(a, l, t) }
             ExplorerLink("View account on Explorer (devnet)", cfg.explorerAddress(a.address.base58))
             Stat("Your role", role?.name ?: if (me == null) "Connect a wallet to act" else "Not a party (view only)")
-            a.nextDeadline()?.let { (l, t) -> Stat(l, "${whenText(t)} · ${relative(t, nowSec)}") }
             Stat("Sponsor", shortAddress(a.sponsor.base58))
             Stat("Contributor", shortAddress(a.contributor.base58))
             Stat("Reviewer", shortAddress(a.reviewer.base58))
@@ -299,7 +300,7 @@ private fun Timeline(a: Agreement) {
         if (a.ruledAt > 0) "Ruled" to a.ruledAt else null,
         if (a.settledAt > 0) "Settled (slot ${a.settledSlot})" to a.settledAt else null,
     )
-    rows.forEach { (l, t) -> Stat(l, whenText(t)) }
+    ActivityRail(rows)
 }
 
 @Composable
