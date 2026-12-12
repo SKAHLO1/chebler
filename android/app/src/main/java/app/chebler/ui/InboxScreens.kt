@@ -121,7 +121,10 @@ fun InboxScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav: Na
                 if (s.wallet == null) {
                     Muted("Inspect offers and agreements without a wallet. Connect when you are ready to act.")
                     Primary("Connect wallet", busy = s.busy) { app.connect(host) }
-                } else Muted("Connected as ${shortAddress(s.wallet)} on ${app.graph.config.cluster}.")
+                } else {
+                    Muted("Connected as ${shortAddress(s.wallet)} on ${app.graph.config.cluster}.")
+                    BalanceCard(app, s)
+                }
                 ConnectProgress(s.connectStep)
                 if (s.connectStep == null) s.message?.let { Note(it, NoteKind.Warning) }
                 s.pending.forEach { p ->
@@ -293,6 +296,7 @@ fun SettingsScreen(app: AppViewModel, s: AppState, host: ComponentActivity, nav:
                 Stat("Signed in with", a.providerLabel)
             }
             Stat("Wallet", s.wallet?.let(::shortAddress) ?: "Not connected")
+            BalanceCard(app, s)
             Stat("Chebler sign-in", when {
                 !app.graph.api.configured -> "Chain-only build"
                 s.session != null -> "Signed in"

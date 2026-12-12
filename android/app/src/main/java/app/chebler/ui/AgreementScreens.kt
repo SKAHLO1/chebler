@@ -177,7 +177,9 @@ fun AgreementScreen(app: AppViewModel, s: AppState, host: ComponentActivity, pda
                 val isPrimary = k in setOf(ActionKind.Accept, ActionKind.Approve, ActionKind.Fallback, ActionKind.RefundExpired, ActionKind.RuleContributor)
                 val run = {
                     scope.launch {
-                        val sess = app.state.value.session ?: app.ensureSession(host)
+                        // Actions the device can build from chain state never wait on a Chebler sign-in
+                        // (which would be an extra wallet visit); the API is used when a session exists.
+                        val sess = app.state.value.session ?: if (app.graph.tx.buildsLocally(k)) null else (app.ensureSession(host) ?: return@launch)
                         sign.prepare(host, app.graph.tx.program.build(k, a, me)) { app.graph.tx.prepareAction(me, sess, a, k) }
                     }
                     Unit
@@ -186,7 +188,7 @@ fun AgreementScreen(app: AppViewModel, s: AppState, host: ComponentActivity, pda
                 if (k == ActionKind.ApproveCancel) Muted(cancelText(a, role))
             }
             SignPanel(ss, cfg, onConfirm = {
-                sign.confirm(host, me) { sig -> vm.load(app, pda); nav.navigate(Routes.receipt(sig, pda)) }
+                sign.confirm(host, me) { sig -> vm.load(app, pda); app.refreshBalances(); nav.navigate(Routes.receipt(sig, pda)) }
             }, onCancel = sign::reset, onRetry = { sign.reset(); vm.load(app, pda) })
             Secondary("Refresh from chain") { vm.load(app, pda) }
         }

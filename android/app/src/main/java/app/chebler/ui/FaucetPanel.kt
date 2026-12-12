@@ -79,6 +79,8 @@ fun FaucetPanel(app: AppViewModel, s: AppState, host: ComponentActivity) {
                             return@launch
                         }
                         result = app.graph.api.claimFaucet(sess)
+                        // The transfer confirms a few seconds later; read balances again then.
+                        launch { kotlinx.coroutines.delay(6_000); app.refreshBalances() }
                     } catch (e: HttpException) {
                         error = e.message
                     } catch (e: Exception) {

@@ -168,7 +168,7 @@ fun OfferScreen(app: AppViewModel, s: AppState, host: ComponentActivity, offerId
                 t.contributor -> CounterForm(app, host, offerId, v, sDec, sSym) { vm.load(app, host, offerId) }
                 else -> Note("You are not a party to this offer.")
             }
-            SignPanel(ss, cfg, onConfirm = { sign.confirm(host, Pubkey.of(me!!)) { vm.load(app, host, offerId) } }, onCancel = sign::reset,
+            SignPanel(ss, cfg, onConfirm = { sign.confirm(host, Pubkey.of(me!!)) { vm.load(app, host, offerId); app.refreshBalances() } }, onCancel = sign::reset,
                 onRetry = { sign.reset(); vm.load(app, host, offerId) })
         }
     }

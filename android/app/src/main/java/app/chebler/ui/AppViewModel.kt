@@ -9,13 +9,20 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import app.chebler.CheblerApplication
 import app.chebler.Graph
+import app.chebler.core.Pda
+import app.chebler.core.Pubkey
 import app.chebler.data.Account
+import app.chebler.data.MintMapping
 import app.chebler.data.AccountException
 import app.chebler.data.PendingTx
 import app.chebler.data.Session
 import app.chebler.data.TxPhase
 import app.chebler.wallet.WalletResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import java.math.BigInteger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +41,18 @@ data class AppState(
     val notificationsOptIn: Boolean = false,
     /** What the wallet connection or sign-in is doing right now, for the progress line; null when idle. */
     val connectStep: String? = null,
+    /** Live devnet balances of the connected wallet; null until first read. */
+    val balances: WalletBalances? = null,
+)
+
+/** SOL for fees plus each configured test token. A null amount means no token account yet (zero). */
+data class WalletBalances(
+    val owner: String,
+    val lamports: Long?,
+    val tokens: List<Pair<MintMapping, BigInteger?>>,
+    val atMs: Long,
+    val loading: Boolean = false,
+    val error: String? = null,
 )
 
 /** Wallet connection, wallet-bound session and recovery of signatures saved before process death. */
@@ -49,6 +68,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Wallet switch: drop the old session; the next protected action reauthenticates.
                 _s.update { it.copy(wallet = addr, session = addr?.let { a -> graph.sessions.current(a) }.takeIf { addr == prev || prev == null }) }
                 if (addr != null && _s.value.session == null) refreshSessionSilently(addr)
+                if (addr != prev) { _s.update { it.copy(balances = null) }; if (addr != null) refreshBalances() }
             }
         }
         viewModelScope.launch { graph.wallet.restore() }
@@ -67,7 +87,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _s.update { it.copy(pending = list) }
         list.forEach { p ->
             viewModelScope.launch {
-                graph.tx.track(p).collect { ph -> _s.update { it.copy(lastPhases = it.lastPhases + (p.signature to ph), pending = graph.pending.all()) } }
+                try {
+                    graph.tx.track(p).collect { ph -> _s.update { it.copy(lastPhases = it.lastPhases + (p.signature to ph), pending = graph.pending.all()) } }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Kept on the device; it is checked again next launch.
+                    android.util.Log.w("CheblerTx", "re-check of ${p.signature} failed", e)
+                }
             }
         }
     }
@@ -131,6 +158,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             null
         } finally {
             _s.update { it.copy(connectStep = null) }
+        }
+    }
+
+    private var balanceJob: Job? = null
+
+    /** Re-read the wallet's SOL and test-token balances from chain (not from the index). */
+    fun refreshBalances() {
+        val owner = _s.value.wallet ?: return
+        if (balanceJob?.isActive == true) return
+        balanceJob = viewModelScope.launch {
+            _s.update { s -> s.copy(balances = (s.balances?.takeIf { it.owner == owner } ?: WalletBalances(owner, null, emptyList(), 0)).copy(loading = true, error = null)) }
+            val next = try {
+                val key = Pubkey.of(owner)
+                val mints = graph.config.mints.filter { it.devnetMint.isNotEmpty() }
+                val sol = async { graph.rpc.getBalance(key) }
+                val tokens = mints.map { m -> async { m to graph.rpc.getTokenBalance(Pda.ata(key, Pubkey.of(m.devnetMint))) } }
+                WalletBalances(owner, sol.await(), tokens.awaitAll(), System.currentTimeMillis())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                (_s.value.balances ?: WalletBalances(owner, null, emptyList(), 0)).copy(loading = false, error = SignController.describe(e))
+            }
+            if (_s.value.wallet == owner) _s.update { it.copy(balances = next) }
         }
     }
 

@@ -15,12 +15,29 @@ data class SigStatus(val confirmation: String?, val err: String?, val slot: Long
 open class Rpc(private val url: String) {
     private val ids = AtomicLong()
 
-    private suspend fun call(method: String, params: JSONArray): JSONObject {
+    private suspend fun call(method: String, params: JSONArray, fast: Boolean = false): JSONObject {
         val req = JSONObject().put("jsonrpc", "2.0").put("id", ids.incrementAndGet()).put("method", method).put("params", params)
+        // The public devnet endpoint rate-limits bursts (HTTP 429). Every call here is safe to repeat (reads,
+        // or re-sending the same signed transaction), so back off and try again before giving up.
+        var wait = if (fast) 300L else 1_000L
+        repeat(3) {
+            try { return once(req) } catch (e: HttpException) {
+                if (!isRateLimit(e)) throw e
+                kotlinx.coroutines.delay((e.retryAfterSec?.times(1_000L) ?: wait).coerceAtMost(8_000L))
+                wait *= 2
+            }
+        }
+        return once(req)
+    }
+
+    private suspend fun once(req: JSONObject): JSONObject {
         val res = httpJson("POST", url, req)
         res.optJSONObject("error")?.let { throw HttpException(200, "rpc_${it.optInt("code")}", it.optString("message")) }
         return res
     }
+
+    private fun isRateLimit(e: HttpException) =
+        e.status == 429 || e.message.contains("Too many requests", ignoreCase = true)
 
     open suspend fun getAccount(key: Pubkey, commitment: String = "confirmed"): ChainAccount? {
         val r = call("getAccountInfo", JSONArray().put(key.base58).put(JSONObject().put("encoding", "base64").put("commitment", commitment)))
@@ -50,8 +67,12 @@ open class Rpc(private val url: String) {
     }
 
     open suspend fun sendTransaction(wire: ByteArray): String =
+        // No preflight: the transaction is checked on the device before and after the wallet signs, and a
+        // signed transaction is only valid for about a minute. The public devnet endpoint's simulation often
+        // runs on a lagging node and reports a still-valid blockhash as missing; the real outcome comes from
+        // getSignatureStatuses while tracking.
         call("sendTransaction", JSONArray().put(Base64.getEncoder().encodeToString(wire))
-            .put(JSONObject().put("encoding", "base64").put("preflightCommitment", "confirmed"))).getString("result")
+            .put(JSONObject().put("encoding", "base64").put("skipPreflight", true).put("maxRetries", 5)), fast = true).getString("result")
 
     open suspend fun getSignatureStatus(sig: String): SigStatus? {
         val v = call("getSignatureStatuses", JSONArray().put(JSONArray().put(sig)).put(JSONObject().put("searchTransactionHistory", true)))

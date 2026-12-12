@@ -23,11 +23,17 @@ export function createApp(deps: Deps, mainnet = new Connection(process.env.MAINN
   });
   // Digital Asset Links for authDomain. Wallets (Phantom) check this before trusting Chebler's MWA
   // identity, and decline every reauthorization from an unverified app. Fingerprints are public.
+  // The Solana Mobile verifier wallets use requires Content-Type to be exactly "application/json"
+  // (res.json would add "; charset=utf-8" and fail it) and gives up after one second, so the body is
+  // built once and sent as is.
+  const assetLinks = JSON.stringify([{
+    relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+    target: { namespace: "android_app", package_name: env.androidApp.packageName, sha256_cert_fingerprints: env.androidApp.sha256CertFingerprints },
+  }]);
   app.get("/.well-known/assetlinks.json", (_req, res) => {
-    res.json([{
-      relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
-      target: { namespace: "android_app", package_name: env.androidApp.packageName, sha256_cert_fingerprints: env.androidApp.sha256CertFingerprints },
-    }]);
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.end(assetLinks);
   });
   app.get("/config", (_req, res) => {
     res.json(env);

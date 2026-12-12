@@ -71,7 +71,8 @@ class RecoveryTest {
     private fun engine(rpc: Rpc, kv: MemoryKeyValue = MemoryKeyValue(), api: Api = Api("", "")) =
         TxEngine(config, rpc, api, PendingStore(kv), SnapshotCache(MemoryKeyValue()), pollMs = 1)
 
-    private val fakeSign: suspend (ByteArray) -> WalletResult<ByteArray> = { wire -> WalletResult.Ok(wire.copyOf().also { it[1] = 9 }) }
+    private fun signWire(wire: ByteArray): WalletResult<ByteArray> = WalletResult.Ok(wire.copyOf().also { it[1] = 9 })
+    private val fakeSign: suspend (suspend () -> ByteArray) -> WalletResult<ByteArray> = { produce -> signWire(produce()) }
 
     @Test fun claimIsBuiltLocallyWithoutApiOrSession() = runBlocking {
         val rpc = FakeRpc(ChainAccount(programOwner, data, 1, 50))
@@ -130,10 +131,23 @@ class RecoveryTest {
         val rpc = FakeRpc(ChainAccount(programOwner, data, 1, 50))
         val e = engine(rpc, kv)
         val p = e.prepareAction(agr.contributor, null, agr, ActionKind.ClaimProject)
-        val sig = b58(LegacyTx.firstSignature(fakeSign(p.wire).let { (it as WalletResult.Ok).value }))
+        val sig = b58(LegacyTx.firstSignature(signWire(p.wire).let { (it as WalletResult.Ok).value }))
         rpc.statuses[sig] = SigStatus(null, "{\"InstructionError\":[0,{\"Custom\":6013}]}", 5)
         val last = e.signAndSend(fakeSign, agr.contributor, p, null).toList().last() as TxPhase.Failed
         assertTrue(last.message.contains("changed state"))
+    }
+
+    @Test fun restampingTheBlockhashChangesNothingElse() {
+        val rpc = FakeRpc(ChainAccount(programOwner, data, 1, 50))
+        val p = runBlocking { engine(rpc).prepareAction(agr.contributor, null, agr, ActionKind.ClaimProject) }
+        val fresh = b58(ByteArray(32) { 3 })
+        val out = LegacyTx.withBlockhash(p.wire, fresh)
+        val a = LegacyTx.decode(p.wire); val b = LegacyTx.decode(out)
+        assertEquals(fresh, b.recentBlockhash)
+        assertEquals(a.keys.map { it.base58 }, b.keys.map { it.base58 })
+        assertEquals(a.instructions.map { it.data.toList() }, b.instructions.map { it.data.toList() })
+        assertEquals(p.wire.size, out.size)
+        assertTrue(runCatching { LegacyTx.withBlockhash(signWire(p.wire).let { (it as WalletResult.Ok).value }, fresh) }.isFailure)
     }
 
     @Test fun wrongOwnerAccountIsRejected() = runBlocking {

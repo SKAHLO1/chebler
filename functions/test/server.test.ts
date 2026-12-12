@@ -29,7 +29,7 @@ describe("digital asset links", () => {
   it("vouches for the configured Android app so wallets can verify Chebler's identity", async () => {
     const { createApp } = await import("../src/app");
     const { env } = await import("../src/config");
-    const res = await request(createApp(fakeDeps(), {} as never)).get("/.well-known/assetlinks.json").expect(200).expect("content-type", /application\/json/);
+    const res = await request(createApp(fakeDeps(), {} as never)).get("/.well-known/assetlinks.json").expect(200).expect("content-type", "application/json");
     expect(res.body).toHaveLength(1);
     expect(res.body[0].target).toEqual({
       namespace: "android_app",

@@ -30,7 +30,11 @@ interface WalletPort {
      * request. [expected], when set, is the only account accepted.
      */
     suspend fun signIn(host: ComponentActivity, request: SignInRequest, expected: String?): WalletResult<SignedIn>
-    suspend fun signTransaction(host: ComponentActivity, wire: ByteArray): WalletResult<ByteArray>
+    /**
+     * Sign one transaction. [wire] is called inside the wallet session, after the wallet has
+     * approved the connection, so the caller can stamp a fresh blockhash just before the sign request.
+     */
+    suspend fun signTransaction(host: ComponentActivity, wire: suspend () -> ByteArray): WalletResult<ByteArray>
     suspend fun disconnect()
 }
 
@@ -47,7 +51,12 @@ class SeekerWalletPort(
     private val sc: SeekerConnect<ComponentActivity>,
     private val prefs: SharedPreferences? = null,
 ) : WalletPort {
-    private companion object { const val REFUSES_REAUTH = "wallet_refuses_reauthorization" }
+    private companion object {
+        // Versioned: refusals recorded before the server served assetlinks.json correctly are stale.
+        const val REFUSES_REAUTH = "wallet_refuses_reauthorization_at_v2"
+        // A refusal is retried after this long, so a fixed verification is picked up again.
+        const val REFUSAL_TTL_MS = 6 * 60 * 60 * 1000L
+    }
 
     override val address: Flow<String?> = sc.authorization.map { it?.accounts?.firstOrNull()?.address }
 
@@ -75,8 +84,8 @@ class SeekerWalletPort(
     }
 
     /** Sign only. We broadcast ourselves so the signature is known and saved before sending. */
-    override suspend fun signTransaction(host: ComponentActivity, wire: ByteArray) =
-        guard { withAuthorization(host, sc.authorization.value?.accounts?.firstOrNull()?.address) { signTransactions(listOf(wire)).single() } }
+    override suspend fun signTransaction(host: ComponentActivity, wire: suspend () -> ByteArray) =
+        guard { withAuthorization(host, sc.authorization.value?.accounts?.firstOrNull()?.address) { signTransactions(listOf(wire())).single() } }
 
     /**
      * Runs [op] in one wallet session for the [expected] account.
@@ -109,8 +118,11 @@ class SeekerWalletPort(
         }
     }
 
-    private fun refusesReauthorization() = prefs?.getBoolean(REFUSES_REAUTH, false) == true
-    private fun rememberRefusal() { prefs?.edit()?.putBoolean(REFUSES_REAUTH, true)?.apply() }
+    private fun refusesReauthorization(): Boolean {
+        val at = prefs?.getLong(REFUSES_REAUTH, 0L) ?: 0L
+        return at != 0L && System.currentTimeMillis() - at < REFUSAL_TTL_MS
+    }
+    private fun rememberRefusal() { prefs?.edit()?.putLong(REFUSES_REAUTH, System.currentTimeMillis())?.apply() }
 
     class WrongAccountException(val expected: String) :
         IllegalStateException("The wallet approved a different account. Switch to ${expected.take(4)}…${expected.takeLast(4)} in your wallet and try again.")

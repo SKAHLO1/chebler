@@ -106,6 +106,20 @@ object LegacyTx {
     private fun isWritable(i: Int, n: Int, nReq: Int, nRoS: Int, nRoU: Int): Boolean =
         if (i < nReq) i < nReq - nRoS else i < n - nRoU
 
+    /** The same unsigned transaction with [blockhash] as its recent blockhash. Refuses signed input. */
+    fun withBlockhash(wire: ByteArray, blockhash: String): ByteArray {
+        val r = LeReader(wire)
+        val sigs = readShortVec(r)
+        require(r.bytes(64 * sigs).all { it == 0.toByte() }) { "transaction is already signed" }
+        r.bytes(3)
+        val n = readShortVec(r)
+        r.bytes(32 * n)
+        val at = r.pos
+        val hash = unb58(blockhash)
+        require(hash.size == 32) { "bad blockhash" }
+        return wire.copyOf().also { hash.copyInto(it, at) }
+    }
+
     /** First signature bytes of a signed wire transaction (the transaction ID). */
     fun firstSignature(wire: ByteArray): ByteArray {
         val r = LeReader(wire)

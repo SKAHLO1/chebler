@@ -14,7 +14,10 @@ import app.chebler.core.UnsafeTransaction
 import app.chebler.core.b58
 import app.chebler.core.toHex
 import app.chebler.wallet.WalletResult
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -45,6 +48,9 @@ sealed interface TxPhase {
 
 /** Smallest SOL balance we let a signer start with: fee plus up to four ATA rents. */
 const val MIN_FEE_LAMPORTS = 4 * 2_039_280L + 10_000L
+
+/** How long to wait for a fresh blockhash inside the wallet session before signing as prepared. */
+const val FRESH_BLOCKHASH_MS = 4_000L
 
 class TxEngine(
     private val config: AppConfig,
@@ -79,8 +85,18 @@ class TxEngine(
      * always verifies against a locally built instruction, and falls back to a
      * fully local build for payment rights when the API is unavailable.
      */
-    suspend fun prepareAction(wallet: Pubkey, session: Session?, a: Agreement, kind: ActionKind, digest: ByteArray? = null, evidenceId: ByteArray? = null): Prepared {
-        checkFeeBalance(wallet)
+    suspend fun prepareAction(wallet: Pubkey, session: Session?, a: Agreement, kind: ActionKind, digest: ByteArray? = null, evidenceId: ByteArray? = null): Prepared = coroutineScope {
+        // The fee check and the build run side by side; the result is used only if the check passes.
+        val fee = async { checkFeeBalance(wallet) }
+        val p = buildAction(wallet, session, a, kind, digest, evidenceId)
+        fee.await()
+        p
+    }
+
+    /** True when the device can build [kind] from chain state alone, so no Chebler sign-in is needed. */
+    fun buildsLocally(kind: ActionKind) = isRecoverable(kind) || kind == ActionKind.Accept || kind == ActionKind.Approve
+
+    private suspend fun buildAction(wallet: Pubkey, session: Session?, a: Agreement, kind: ActionKind, digest: ByteArray?, evidenceId: ByteArray?): Prepared {
         val expected = program.build(kind, a, wallet, digest, evidenceId)
         val preview = { by: String -> SignaturePreview(config.cluster, config.programId.base58, kind.label, a.address.base58, wallet.base58, program.transfers(kind, a), by) }
         val body = apiBody(kind, digest, evidenceId)
@@ -165,9 +181,25 @@ class TxEngine(
      * Sign with the wallet, persist, broadcast and confirm. A wallet that alters
      * the transaction is re-verified; the pending record is written before send.
      */
-    fun signAndSend(signWith: suspend (ByteArray) -> WalletResult<ByteArray>, signer: Pubkey, p: Prepared, expected: Instruction?): Flow<TxPhase> = flow {
+    fun signAndSend(signWith: suspend (suspend () -> ByteArray) -> WalletResult<ByteArray>, signer: Pubkey, p: Prepared, expected: Instruction?): Flow<TxPhase> = flow {
         emit(TxPhase.Signing)
-        val signed = when (val r = signWith(p.wire)) {
+        // A devnet blockhash can expire in ~35 s, less than a wallet visit that needs a fresh
+        // approval plus a signature. So restamp the blockhash once the wallet has approved the
+        // connection, right before the sign request. Only the blockhash changes; if the lookup
+        // fails or is slow we sign the transaction as prepared.
+        var wire = p.wire
+        var lastValid = p.lastValidBlockHeight
+        val produce: suspend () -> ByteArray = {
+            val bh = withTimeoutOrNull(FRESH_BLOCKHASH_MS) {
+                try { rpc.getLatestBlockhash() } catch (e: java.io.IOException) { android.util.Log.w("CheblerTx", "blockhash refresh failed: ${e.message}"); null }
+            }
+            if (bh != null && bh.lastValidBlockHeight > p.lastValidBlockHeight) {
+                wire = LegacyTx.withBlockhash(p.wire, bh.blockhash)
+                lastValid = bh.lastValidBlockHeight
+            }
+            wire
+        }
+        val signed = when (val r = signWith(produce)) {
             is WalletResult.Ok -> r.value
             WalletResult.Cancelled -> { emit(TxPhase.Cancelled); return@flow }
             is WalletResult.Declined -> { emit(TxPhase.Failed(r.message, canRetry = true)); return@flow }
@@ -176,7 +208,7 @@ class TxEngine(
         var walletBlockhash = false
         try {
             val d = LegacyTx.decode(signed)
-            val original = LegacyTx.decode(p.wire)
+            val original = LegacyTx.decode(wire)
             walletBlockhash = d.recentBlockhash != original.recentBlockhash
             if (walletBlockhash) android.util.Log.w("CheblerTx", "wallet replaced blockhash ${original.recentBlockhash} with ${d.recentBlockhash}")
             if (!d.message.contentEquals(original.message)) {
@@ -189,7 +221,7 @@ class TxEngine(
         }
         val sig = b58(LegacyTx.firstSignature(signed))
         val rec = PendingTx(sig, p.preview.agreement, p.actionKey, signer.base58, Base64.getEncoder().encodeToString(signed),
-            p.lastValidBlockHeight, now(), p.preview.action)
+            lastValid, now(), p.preview.action)
         pending.save(rec)
         emit(TxPhase.Pending(sig))
         try {
@@ -214,7 +246,7 @@ class TxEngine(
         val signed = Base64.getDecoder().decode(rec.signedWireB64)
         var resent = 0
         while (true) {
-            val st = try { rpc.getSignatureStatus(rec.signature) } catch (e: OfflineException) { null }
+            val st = try { rpc.getSignatureStatus(rec.signature) } catch (e: java.io.IOException) { null }
             if (st?.err != null) {
                 pending.remove(rec.signature)
                 emit(TxPhase.Failed(explain(st.err), canRetry = true, signature = rec.signature)); return@flow
@@ -225,10 +257,11 @@ class TxEngine(
                 runCatching { if (api.configured) api.receipt(rec.signature) }
                 emit(TxPhase.Confirmed(rec.signature)); return@flow
             }
-            val height = try { rpc.getBlockHeight() } catch (e: OfflineException) { null }
+            val height = try { rpc.getBlockHeight() } catch (e: java.io.IOException) { null }
             if (height != null && height > rec.lastValidBlockHeight) {
                 // Expired: check once more, then let the user rebuild from fresh chain state.
-                if (rpc.getSignatureStatus(rec.signature)?.confirmation == null) {
+                val last = try { rpc.getSignatureStatus(rec.signature) } catch (e: java.io.IOException) { delay(pollMs); continue }
+                if (last?.confirmation == null) {
                     pending.remove(rec.signature)
                     emit(TxPhase.Failed("The transaction expired before it landed. Nothing was transferred; refresh and try again.", canRetry = true, signature = rec.signature))
                     return@flow

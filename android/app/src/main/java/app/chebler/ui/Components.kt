@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -111,8 +112,11 @@ fun BrandBar(cluster: String, onSettings: (() -> Unit)? = null) {
             Spacer(Modifier.weight(1f))
             Chip("${cluster.replaceFirstChar { it.uppercase() }} · test assets")
             if (onSettings != null) {
+                // A filled slate disc so the wallet/settings entry reads as a button, not a faint glyph.
                 Box(Modifier.size(48.dp).clickable(onClickLabel = "Open wallet and settings", onClick = onSettings), contentAlignment = Alignment.Center) {
-                    CbIcon(R.drawable.cb_wallet, "Wallet and settings", tint = cb.accent)
+                    Box(Modifier.size(38.dp).shadow(3.dp, CircleShape).background(Color(0xFF323A4F), CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.cb_wallet), contentDescription = "Wallet and settings", tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
                 }
             }
         }
