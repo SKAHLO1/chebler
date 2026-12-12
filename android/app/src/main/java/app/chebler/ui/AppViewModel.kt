@@ -126,6 +126,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 is WalletResult.Failed -> { _s.update { it.copy(message = r.message) }; null }
             }
         } catch (e: Exception) {
+            android.util.Log.w("CheblerWallet", "sign-in failed", e)
             _s.update { it.copy(message = "Sign-in didn't finish. ${e.message}") }
             null
         } finally {

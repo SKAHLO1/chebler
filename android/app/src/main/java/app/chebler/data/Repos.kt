@@ -53,15 +53,19 @@ class SessionManager(private val api: Api, private val store: SessionStore, priv
 
     fun forgetAll() = store.clearAll()
 
-    /** Retries [block] only while it fails before reaching the server (no DNS, no route, refused). */
+    /**
+     * Retries [block] while the phone's network is still coming back after the wallet. HyperOS cuts a
+     * background app's network, so the first request can fail on DNS, on a refused route, or on a pooled
+     * connection that was dropped meanwhile. A timeout is not retried (the server may have the request);
+     * if a retried request did reach the server, its one-time nonce is spent and the server says so.
+     */
     private suspend fun <T> sendUnsent(block: suspend () -> T): T {
-        repeat(4) { attempt ->
+        repeat(5) { attempt ->
             try {
                 return block()
             } catch (e: OfflineException) {
-                val c = e.cause
-                val unsent = c is java.net.UnknownHostException || c is java.net.ConnectException || c is java.net.NoRouteToHostException
-                if (!unsent || e is ServerSlowException) throw e
+                if (e is ServerSlowException) throw e
+                android.util.Log.w("CheblerWallet", "sign-in request failed (attempt ${attempt + 1}): ${e.cause}")
                 kotlinx.coroutines.delay(1_000L * (attempt + 1))
             }
         }
