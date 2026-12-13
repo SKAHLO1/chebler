@@ -1,6 +1,7 @@
 package app.chebler.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,8 +27,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import app.chebler.Routes
@@ -48,7 +51,7 @@ fun MarketPanel(v: MarketRepo.View?, sponsorStated: String? = null) {
     if (v == null) { Note("Loading market data…"); return }
     v.error?.let { Note(it, if (v.json == null) NoteKind.Warning else NoteKind.Info) }
     sponsorStated?.let { Stat("Sponsor-stated value", it) }
-    val j = v.json ?: run { Muted("Market data is optional. Funding, claims and refunds never depend on it."); Attribution(); return }
+    val j = v.json ?: run { Muted("Market data is optional. Funding, claims and refunds never depend on it."); return }
     val id = j.optJSONObject("identity")
     id?.let {
         Stat("Reference asset", "${it.str("symbol") ?: "token"} · ${shortAddress(it.optString("referenceMint"))} (Solana mainnet)")
@@ -64,16 +67,6 @@ fun MarketPanel(v: MarketRepo.View?, sponsorStated: String? = null) {
             m.str("volume24hUsd")?.let { Stat("24h volume (USD)", "$$it") }
             m.str("lastTradeAt")?.let { Stat("Last trade", it) }
             Muted(m.optString("source"))
-        }
-    }
-    j.optJSONObject("quote")?.let { q ->
-        block(q, "Indicative route quote (USDC)") {
-            Stat("Whole quantity → USDC", "${q.optString("outDisplay")} USDC", emphasize = true)
-            Stat("Provider", q.optString("provider"))
-            Stat("Fee basis", q.optString("feeBasis"))
-            q.str("priceImpactPct")?.let { Stat("Price impact", "$it%") }
-            val route = q.optJSONArray("route"); if (route != null && route.length() > 0) Stat("Route", List(route.length()) { route.getString(it) }.joinToString(" → "))
-            Note("Hypothetical: ${q.optString("note")}")
         }
     }
     j.optJSONObject("history")?.let { h ->
@@ -92,7 +85,18 @@ fun MarketPanel(v: MarketRepo.View?, sponsorStated: String? = null) {
             }
         }
     }
-    Attribution()
+    // Directly under the CoinGecko blocks; the routing quote below comes from another provider.
+    Attribution(j.optString("attributionUrl").ifBlank { ATTRIBUTION_URL })
+    j.optJSONObject("quote")?.let { q ->
+        block(q, "Indicative route quote (USDC)") {
+            Stat("Whole quantity → USDC", "${q.optString("outDisplay")} USDC", emphasize = true)
+            Stat("Provider", q.optString("provider"))
+            Stat("Fee basis", q.optString("feeBasis"))
+            q.str("priceImpactPct")?.let { Stat("Price impact", "$it%") }
+            val route = q.optJSONArray("route"); if (route != null && route.length() > 0) Stat("Route", List(route.length()) { route.getString(it) }.joinToString(" → "))
+            Note("Hypothetical: ${q.optString("note")}")
+        }
+    }
 }
 
 @Composable
@@ -133,8 +137,24 @@ private fun Spark(values: List<Double>) {
     }
 }
 
+const val ATTRIBUTION_URL = "https://www.coingecko.com/en/api/?utm_source=chebler&utm_medium=referral"
+
+/** CoinGecko's attribution: "Powered by CoinGecko API", linked as its attribution guide asks. */
 @Composable
-fun Attribution() = Text("Powered by CoinGecko", style = CbType.eyebrow, color = LocalCb.current.muted, modifier = Modifier.padding(vertical = 10.dp))
+fun Attribution(url: String = ATTRIBUTION_URL) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val cb = LocalCb.current
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            append("Powered by ")
+            withStyle(androidx.compose.ui.text.SpanStyle(color = cb.accent, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)) { append("CoinGecko API") }
+        },
+        style = CbType.eyebrow, color = cb.muted,
+        modifier = Modifier.padding(vertical = 10.dp).heightIn(min = 48.dp)
+            .semantics { role = Role.Button; contentDescription = "Powered by CoinGecko API. Opens coingecko.com" }
+            .clickable { runCatching { uri.openUri(url) } },
+    )
+}
 
 @Composable
 fun InspectScreen(app: AppViewModel, mint: String, amount: String, nav: NavHostController) {

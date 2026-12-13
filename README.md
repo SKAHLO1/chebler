@@ -172,3 +172,59 @@ The sponsor needs both tokens to fund an agreement. The contributor and reviewer
 - **Offline:** without a connection, the last loaded agreement stays readable and is marked as cached.
 - **Reminders:** deadline reminders are off by default; turn them on in **Settings**. They never contain names or amounts, and the app works fully without them.
 - **Large text and screen readers:** the app supports large font sizes and TalkBack, and respects the system setting that turns off animations.
+
+## Market data from CoinGecko
+
+Every offer and agreement shows a **Market observations** panel for the project token. The API calls the CoinGecko Analyst API (paid plan, onchain endpoints) by the token's mainnet address:
+
+| Endpoint | Shown in the app |
+|---|---|
+| `/onchain/simple/networks/solana/token_price/{address}` | USD price, USD value of the agreed quantity, 24h volume, last trade time |
+| `/onchain/networks/solana/tokens/{address}/ohlcv/day` | 30-day price chart and its date range; missing days are flagged |
+| `/onchain/networks/solana/tokens/{address}/pools` | The largest pools, their exchange and reserves |
+
+The panel appears on offer inspection, on the agreement view and on the Inspect screen for a shared mint address. A copy of the data is saved with each offer version, so both sides can see what was shown when the terms were agreed. Each block shows when it was observed and is marked stale when old. Results are cached by chain, mint and amount, and a rate limit serves the last good value, marked stale. Every panel carries the linked credit **Powered by CoinGecko API**, as CoinGecko's attribution guide asks.
+
+Market data informs the decision only. Payouts are decided by the Solana program, so a CoinGecko outage never blocks a claim or a refund. The separate USDC route quote comes from Jupiter and is labelled with its provider.
+
+## Running the tests
+
+| Suite | Command | Covers |
+|---|---|---|
+| Program | `cargo test -p chebler-tests` (from the repo root) | Every outcome, exact time boundaries, wrong signer, mint or vault, duplicate claims, unsolicited vault deposits, balances after each terminal state. Runs on LiteSVM; no validator needed. |
+| API unit tests | `cd functions && npm ci && npm test` | Sign-in challenge and single-use nonce, canonical encoding vectors, market data and its failure modes, transaction preparation, faucet, durable nonces, evidence storage. |
+| Firestore and Storage rules | `cd functions && npm run test:rules` | Role isolation for drafts, files and evidence, denied edits to signed terms, repeated tasks and notification dedupe. Needs Java and runs the Firebase emulators. |
+| Android unit tests | `cd android && ./gradlew :app:testDebugUnitTest` | Transaction verification before signing, golden vectors shared with Rust and TypeScript, durable nonces, recovery builders, action table. |
+| Android device tests | `cd android && ./gradlew :app:connectedDebugAndroidTest` | Accessibility labels and large text, home screen. Needs a connected device or emulator. |
+| Secrets scan | `node scripts/check-secrets.mjs` | No keys, seed phrases or service account files in the source. |
+
+### Replay the devnet scenarios
+
+From `scripts/` after `npm ci` and setting the values in `.env.example`:
+
+```
+npm run scenario -- approved-claim
+npm run scenario -- silent-sponsor
+npm run scenario -- disputed-job
+npm run scenario -- reviewer-timeout
+npm run scenario -- cancel
+npm run scenario -- judge --contributor <your wallet>
+```
+
+Each run uses three separate role wallets and a fresh offer ID. Windows are shortened by agreeing short durations when the offer is created; the program clock is never bypassed. The `judge` scenario funds an offer that you accept and complete in the app.
+
+## Platforms and technologies
+
+| Area | Technology |
+|---|---|
+| Blockchain | Solana devnet; standard SPL Token and Associated Token Account programs; durable nonce accounts |
+| Smart contract | Rust, Anchor 1.2.2; tests with LiteSVM 0.18.3 |
+| Android app | Kotlin 2.4.10, Jetpack Compose (BOM 2026.08.00), Material 3, Navigation Compose 2.10.2, ViewModel and StateFlow; minSdk 26, targetSdk 37 |
+| Wallet | Mobile Wallet Adapter through Solana Mobile Seeker Connect 0.2.0; Sign-In-With-Solana; tested with Phantom |
+| API | Node.js 22, TypeScript 5.9, Express 5, Zod 4, @solana/web3.js 1.99, @solana/spl-token 0.4.15, @anchor-lang/core 1.2.2; tests with Vitest |
+| Market data | CoinGecko Analyst API (onchain price, OHLCV and pools); Jupiter for the indicative USDC route quote |
+| Accounts and data | Firebase Authentication (custom tokens after a wallet signature), Cloud Firestore, Firebase Cloud Messaging, Firebase emulators for rules tests |
+| File storage | Private S3-compatible bucket (Backblaze B2) for evidence files |
+| Hosting | Render (API web service); Firebase Functions v2 supported as an alternative |
+| Scheduling | Reminder tasks in Firestore, run by an authenticated cron endpoint (cron-job.org and a GitHub Actions workflow) |
+| Tooling | Gradle 9.7.1 with the Android Gradle Plugin 9.3.2, npm, Cargo, GitHub Actions |

@@ -31,7 +31,8 @@ describe("market view", () => {
   it("separates USD market reference from USDC routing quote, computed without floats", async () => {
     const r = router({ "/token_price/": price, "/pools": pools, "/ohlcv/": () => candles(30), "/quote": quote });
     const v: any = await marketView(fakeDeps({ fetch: r.fetch }), { mint: JUP, amount: "10000000000" }, mainnet);
-    expect(v.attribution).toBe("Powered by CoinGecko");
+    expect(v.attribution).toBe("Powered by CoinGecko API");
+    expect(v.attributionUrl).toBe("https://www.coingecko.com/en/api/?utm_source=chebler&utm_medium=referral");
     expect(v.identity.decimalsSource).toMatch(/mint account/);
     expect(v.marketReference).toMatchObject({ status: "ok", currency: "USD", priceUsd: "0.074", valueUsd: "740.00" });
     expect(v.quote).toMatchObject({ status: "ok", currency: "USDC", outAmount: "510000000", outDisplay: "510", hypothetical: true });
@@ -39,6 +40,23 @@ describe("market view", () => {
     expect(v.pools.items[0]).toMatchObject({ dex: "orca", reserveUsd: "1000" });
     expect(r.calls.find((u) => u.includes("/ohlcv/day"))).toBeTruthy();
     expect(r.calls.find((u) => u.includes(`outputMint=${MAINNET_USDC}`))).toBeTruthy();
+  });
+
+  it("calls only the paid CoinGecko API with the Analyst key header", async () => {
+    const seen: [string, Record<string, string>][] = [];
+    const fetch = (async (url: string, init: { headers: Record<string, string> }) => {
+      seen.push([url, init.headers]);
+      return url.includes("/quote") ? quote() : url.includes("/ohlcv/") ? candles(30) : url.includes("/pools") ? pools() : price();
+    }) as never;
+    await marketView(fakeDeps({ fetch }), { mint: JUP, amount: "10000000000" }, mainnet);
+    const cg = seen.filter(([u]) => u.includes("coingecko"));
+    expect(cg).toHaveLength(3);
+    for (const [u, h] of cg) {
+      expect(u.startsWith("https://pro-api.coingecko.com/api/v3/onchain/")).toBe(true);
+      expect(h["x-cg-pro-api-key"]).toBe("test-key");
+      expect(h["x-cg-demo-api-key"]).toBeUndefined();
+    }
+    expect(cg.some(([u]) => u.includes(`/tokens/${JUP}/ohlcv/day`))).toBe(true);
   });
 
   it("reports structured unavailability for 429, missing route, unindexed mint and incomplete candles", async () => {

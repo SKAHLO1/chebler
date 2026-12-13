@@ -12,7 +12,9 @@ import { mappingByDevnetMint, mappingByReferenceMint } from "../config";
 export const CG_PRO_BASE = "https://pro-api.coingecko.com/api/v3/onchain";
 export const QUOTE_BASE = process.env.QUOTE_API_BASE || "https://lite-api.jup.ag/swap/v1";
 export const MAINNET_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-export const ATTRIBUTION = "Powered by CoinGecko";
+/** Wording and link from CoinGecko's attribution guide; shown beside every CoinGecko block. */
+export const ATTRIBUTION = "Powered by CoinGecko API";
+export const ATTRIBUTION_URL = "https://www.coingecko.com/en/api/?utm_source=chebler&utm_medium=referral";
 
 export const TTL_MS = { price: 60_000, pools: 120_000, ohlcv: 15 * 60_000, quote: 20_000, decimals: 24 * 3600_000 } as const;
 /** Data older than this is shown but flagged stale. */
@@ -87,10 +89,14 @@ function unavailable(e: unknown, now: number): Unavailable {
   return { status: "unavailable", reason: "internal", message: "Market data unavailable", observedAt: new Date(now).toISOString() };
 }
 
-function cgHeaders(deps: Deps): Record<string, string> {
+/**
+ * Call a CoinGecko onchain path on the paid (Analyst) API. Only a paid key is accepted: a Demo key is
+ * refused by this host and the block reports plan_or_key instead of degrading to fewer endpoints.
+ */
+async function cgJson(deps: Deps, path: string): Promise<any> {
   const k = deps.secrets.coingeckoKey();
   if (!k) throw new UpstreamError("plan_or_key", "CoinGecko Analyst API key is not configured");
-  return { "x-cg-pro-api-key": k };
+  return getJson(deps, CG_PRO_BASE + path, { "x-cg-pro-api-key": k });
 }
 
 /** Resolve decimals from the decoded mainnet mint account; never assumed. */
@@ -119,10 +125,10 @@ export async function marketView(deps: Deps, q: MarketQuery, mainnet: Connection
   try {
     decimals = await mainnetDecimals(deps, referenceMint, mainnet);
   } catch (e) {
-    return { identity: { chain: "solana", referenceMint, allowlisted: !!mapping }, error: unavailable(e, now), attribution: ATTRIBUTION };
+    return { identity: { chain: "solana", referenceMint, allowlisted: !!mapping }, error: unavailable(e, now), attribution: ATTRIBUTION, attributionUrl: ATTRIBUTION_URL };
   }
   if (mapping && mapping.mainnetReference.decimals !== decimals) {
-    return { identity: { chain: "solana", referenceMint }, error: { status: "unavailable", reason: "mapping_mismatch", message: "Configured decimals differ from the mainnet mint account", observedAt: new Date(now).toISOString() }, attribution: ATTRIBUTION };
+    return { identity: { chain: "solana", referenceMint }, error: { status: "unavailable", reason: "mapping_mismatch", message: "Configured decimals differ from the mainnet mint account", observedAt: new Date(now).toISOString() }, attribution: ATTRIBUTION, attributionUrl: ATTRIBUTION_URL };
   }
 
   const [price, pools, history, quote] = await Promise.all([
@@ -149,6 +155,7 @@ export async function marketView(deps: Deps, q: MarketQuery, mainnet: Connection
     history,
     quote,
     attribution: ATTRIBUTION,
+    attributionUrl: ATTRIBUTION_URL,
     generatedAt: new Date(now).toISOString(),
   };
 }
@@ -156,8 +163,7 @@ export async function marketView(deps: Deps, q: MarketQuery, mainnet: Connection
 async function priceBlock(deps: Deps, mint: string, amount: bigint, decimals: number): Promise<Block<{ currency: "USD"; priceUsd: string; valueUsd: string; lastTradeAt: string | null; volume24hUsd: string | null; reserveUsd: string | null; source: string }>> {
   try {
     const r = await cached(deps, "price", { chain: "solana", mint }, async () => {
-      const url = `${CG_PRO_BASE}/simple/networks/solana/token_price/${mint}?include_24hr_vol=true&include_total_reserve_in_usd=true&include_inactive_source=false`;
-      const j = await getJson(deps, url, cgHeaders(deps));
+      const j = await cgJson(deps, `/simple/networks/solana/token_price/${mint}?include_24hr_vol=true&include_total_reserve_in_usd=true&include_inactive_source=false`);
       const a = j?.data?.attributes ?? {};
       const p = a.token_prices?.[mint];
       if (!p) throw new UpstreamError("not_indexed", "No active pool prices this token");
@@ -186,7 +192,7 @@ async function priceBlock(deps: Deps, mint: string, amount: bigint, decimals: nu
 async function poolsBlock(deps: Deps, mint: string): Promise<Block<{ items: { address: string; name: string; dex: string | null; reserveUsd: string | null; volume24hUsd: string | null; priceUsd: string | null; createdAt: string | null }[] }>> {
   try {
     const r = await cached(deps, "pools", { chain: "solana", mint, page: 1 }, async () => {
-      const j = await getJson(deps, `${CG_PRO_BASE}/networks/solana/tokens/${mint}/pools?include=dex&page=1`, cgHeaders(deps));
+      const j = await cgJson(deps, `/networks/solana/tokens/${mint}/pools?include=dex&page=1`);
       return ((j?.data ?? []) as any[]).slice(0, 5).map((p) => ({
         address: p.attributes?.address,
         name: p.attributes?.name,
@@ -207,12 +213,12 @@ async function poolsBlock(deps: Deps, mint: string): Promise<Block<{ items: { ad
 async function historyBlock(deps: Deps, mint: string): Promise<Block<{ timeframe: "day"; currency: "usd"; candles: [number, number, number, number, number, number][]; range: { from: string; to: string } | null; expectedCandles: number; missingCandles: number; incomplete: boolean; source: string }>> {
   try {
     const r = await cached(deps, "ohlcv", { chain: "solana", mint, timeframe: "day", limit: HISTORY_DAYS, currency: "usd" }, async () => {
-      const url = `${CG_PRO_BASE}/networks/solana/tokens/${mint}/ohlcv/day?aggregate=1&limit=${HISTORY_DAYS}&currency=usd&include_empty_intervals=false`;
-      const j = await getJson(deps, url, cgHeaders(deps));
-      return (j?.data?.attributes?.ohlcv_list ?? []) as [number, number, number, number, number, number][];
+      const j = await cgJson(deps, `/networks/solana/tokens/${mint}/ohlcv/day?aggregate=1&limit=${HISTORY_DAYS}&currency=usd&include_empty_intervals=false`);
+      const source = "CoinGecko token OHLCV by token address (most liquid pool)";
+      return { candles: (j?.data?.attributes?.ohlcv_list ?? []) as [number, number, number, number, number, number][], source };
     });
     // Candles stay as provider numbers for charting only; they never feed settlement.
-    const candles = [...r.value].sort((a, b) => a[0] - b[0]);
+    const candles = [...r.value.candles].sort((a, b) => a[0] - b[0]);
     const missing = Math.max(0, HISTORY_DAYS - candles.length);
     return {
       status: "ok",
@@ -225,7 +231,7 @@ async function historyBlock(deps: Deps, mint: string): Promise<Block<{ timeframe
       expectedCandles: HISTORY_DAYS,
       missingCandles: missing,
       incomplete: missing > 0,
-      source: "CoinGecko token OHLCV by token address (most liquid pool)",
+      source: r.value.source,
     };
   } catch (e) {
     return unavailable(e, deps.now());
