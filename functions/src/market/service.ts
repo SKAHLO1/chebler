@@ -217,7 +217,8 @@ async function historyBlock(deps: Deps, mint: string): Promise<Block<{ timeframe
       return (j?.data?.attributes?.ohlcv_list ?? []) as [number, number, number, number, number, number][];
     });
     // Candles stay as provider numbers for charting only; they never feed settlement.
-    const candles = [...r.value].sort((a, b) => a[0] - b[0]);
+    const list: any = r.value; // a short-lived deploy cached { candles }; read either shape
+    const candles = [...(Array.isArray(list) ? list : list?.candles ?? [])].sort((a, b) => a[0] - b[0]);
     const missing = Math.max(0, HISTORY_DAYS - candles.length);
     return {
       status: "ok",
