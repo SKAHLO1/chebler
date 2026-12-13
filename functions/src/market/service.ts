@@ -214,11 +214,10 @@ async function historyBlock(deps: Deps, mint: string): Promise<Block<{ timeframe
   try {
     const r = await cached(deps, "ohlcv", { chain: "solana", mint, timeframe: "day", limit: HISTORY_DAYS, currency: "usd" }, async () => {
       const j = await cgJson(deps, `/networks/solana/tokens/${mint}/ohlcv/day?aggregate=1&limit=${HISTORY_DAYS}&currency=usd&include_empty_intervals=false`);
-      const source = "CoinGecko token OHLCV by token address (most liquid pool)";
-      return { candles: (j?.data?.attributes?.ohlcv_list ?? []) as [number, number, number, number, number, number][], source };
+      return (j?.data?.attributes?.ohlcv_list ?? []) as [number, number, number, number, number, number][];
     });
     // Candles stay as provider numbers for charting only; they never feed settlement.
-    const candles = [...r.value.candles].sort((a, b) => a[0] - b[0]);
+    const candles = [...r.value].sort((a, b) => a[0] - b[0]);
     const missing = Math.max(0, HISTORY_DAYS - candles.length);
     return {
       status: "ok",
@@ -231,7 +230,7 @@ async function historyBlock(deps: Deps, mint: string): Promise<Block<{ timeframe
       expectedCandles: HISTORY_DAYS,
       missingCandles: missing,
       incomplete: missing > 0,
-      source: r.value.source,
+      source: "CoinGecko token OHLCV by token address (most liquid pool)",
     };
   } catch (e) {
     return unavailable(e, deps.now());
