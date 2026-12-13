@@ -80,6 +80,7 @@ Mutual cancellation needs approval from both sponsor and contributor. It is avai
 - **Two kinds of sign-in.** An app account (Google, or email and password) only opens the app. Any action on an agreement needs a separate wallet session: a one-time challenge signed by the wallet. Switching wallets requires a new signature.
 - **Evidence stays private.** Files are uploaded to private storage readable only by the agreement's three parties. Only the file's digest is recorded on chain, and the retention policy is shown before upload.
 - **No privileged signer.** No server or background job holds a key that can act as sponsor, contributor or reviewer. The test-token faucet sends from a separate wallet that holds only a pre-minted supply. It cannot mint, and it never takes part in an agreement.
+- **Transactions that wait for you.** A devnet blockhash lasts about 35 seconds, which a slow wallet app can use up. After sign-in the API creates one durable-nonce account per wallet (`POST /nonce`, rent paid by the faucet wallet). The user's wallet is its only authority, so the server can never use it. The app checks the account on chain before each use and falls back to an ordinary blockhash without it, so payment rights never depend on it. A signed transaction stays valid until that nonce is spent; a retry reuses the same nonce, so only one of the two can land.
 
 ## Devnet reference
 

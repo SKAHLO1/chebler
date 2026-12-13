@@ -9,6 +9,7 @@ import app.chebler.data.Api
 import app.chebler.data.GoogleSignIn
 import app.chebler.data.AppConfig
 import app.chebler.data.MarketRepo
+import app.chebler.data.Nonces
 import app.chebler.data.PendingStore
 import app.chebler.data.PrefsKeyValue
 import app.chebler.data.Rpc
@@ -34,7 +35,8 @@ class Graph(app: Application) {
     val pending = PendingStore(PrefsKeyValue(app, "chebler.pending"))
     val sessions = SessionManager(api, SessionStore(PrefsKeyValue(app, "chebler.session")))
     val markets = MarketRepo(api, snapshots)
-    val tx = TxEngine(config, rpc, api, pending, snapshots)
+    val nonces = Nonces(rpc, api, PrefsKeyValue(app, "chebler.nonce"))
+    val tx = TxEngine(config, rpc, api, pending, snapshots, nonces = nonces)
     val prefs = PrefsKeyValue(app, "chebler.prefs")
     val accountApi = AccountApi(BuildConfig.FIREBASE_WEB_API_KEY)
     val accounts = AccountStore(PrefsKeyValue(app, "chebler.account"))

@@ -2,4 +2,6 @@
     <string name="app_name">Chebler</string>
     <string name="notif_channel">Agreement deadlines</string>
     <string name="notif_channel_desc">Reminders about acceptance, delivery, review and dispute deadlines.</string>
+    <string name="wallet_channel">Wallet approvals</string>
+    <string name="wallet_visit">Waiting for your wallet approval</string>
 </resources>

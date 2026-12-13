@@ -49,15 +49,18 @@ data class PendingTx(
     val lastValidBlockHeight: Long,
     val createdAtMs: Long,
     val summary: String,
+    /** Set when the transaction uses a durable nonce: it never expires, but dies once this account moves on. */
+    val nonceAccount: String? = null,
 ) {
     fun toJson(): String = JSONObject().put("signature", signature).put("agreement", agreement).put("action", action).put("wallet", wallet)
         .put("signedWireB64", signedWireB64).put("lastValidBlockHeight", lastValidBlockHeight).put("createdAtMs", createdAtMs)
-        .put("summary", summary).toString()
+        .put("summary", summary).put("nonceAccount", nonceAccount).toString()
 
     companion object {
         fun fromJson(s: String) = JSONObject(s).let {
             PendingTx(it.getString("signature"), it.getString("agreement"), it.getString("action"), it.getString("wallet"),
-                it.getString("signedWireB64"), it.getLong("lastValidBlockHeight"), it.getLong("createdAtMs"), it.optString("summary"))
+                it.getString("signedWireB64"), it.getLong("lastValidBlockHeight"), it.getLong("createdAtMs"), it.optString("summary"),
+                if (it.isNull("nonceAccount")) null else it.getString("nonceAccount"))
         }
     }
 }

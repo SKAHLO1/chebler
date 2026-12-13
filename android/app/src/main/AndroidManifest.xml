@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Requested only when the user opts in to reminders. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -51,6 +52,8 @@
                 <data android:scheme="https" android:host="chebler-api.onrender.com" android:pathPrefix="/app/" />
             </intent-filter>
         </activity>
+        <!-- Runs only during a wallet approval, so the signed transaction can be sent before it expires. -->
+        <service android:name=".wallet.WalletVisitService" android:exported="false" android:foregroundServiceType="shortService" />
         <service android:name=".push.PushService" android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />

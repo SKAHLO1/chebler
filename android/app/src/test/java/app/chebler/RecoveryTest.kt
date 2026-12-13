@@ -46,7 +46,8 @@ class FakeRpc(var account: ChainAccount?) : Rpc("http://unused") {
     var offline = false
     var lamports = 1_000_000_000L
     override suspend fun getAccount(key: Pubkey, commitment: String) = if (offline) throw OfflineException(java.io.IOException("x")) else account
-    override suspend fun getLatestBlockhash() = Blockhash(b58(ByteArray(32) { 7 }), 100)
+    var blockhash = Blockhash(b58(ByteArray(32) { 7 }), 100)
+    override suspend fun getLatestBlockhash() = if (offline) throw OfflineException(java.io.IOException("x")) else blockhash
     override suspend fun getBlockHeight() = if (offline) throw OfflineException(java.io.IOException("x")) else height
     override suspend fun getBalance(key: Pubkey) = lamports
     override suspend fun sendTransaction(wire: ByteArray): String {
@@ -148,6 +149,24 @@ class RecoveryTest {
         assertEquals(a.instructions.map { it.data.toList() }, b.instructions.map { it.data.toList() })
         assertEquals(p.wire.size, out.size)
         assertTrue(runCatching { LegacyTx.withBlockhash(signWire(p.wire).let { (it as WalletResult.Ok).value }, fresh) }.isFailure)
+    }
+
+    @Test fun onlyAnOlderTransactionIsRestampedBeforeTheWalletOpens() = runBlocking {
+        val rpc = FakeRpc(ChainAccount(programOwner, data, 1, 50))
+        val e = engine(rpc)
+        val p = e.prepareAction(agr.contributor, null, agr, ActionKind.ClaimProject)
+        rpc.blockhash = Blockhash(b58(ByteArray(32) { 3 }), 200)
+        suspend fun handedToWallet(p: app.chebler.data.Prepared): String {
+            var seen = ""
+            e.signAndSend({ produce -> seen = LegacyTx.decode(produce()).recentBlockhash; WalletResult.Cancelled }, agr.contributor, p, null).toList()
+            return seen
+        }
+        assertEquals(b58(ByteArray(32) { 7 }), handedToWallet(p))
+        val old = p.copy(builtAtMs = System.currentTimeMillis() - 10_000)
+        assertEquals(b58(ByteArray(32) { 3 }), handedToWallet(old))
+        // With no network the wallet still opens, with the transaction as prepared.
+        rpc.offline = true
+        assertEquals(b58(ByteArray(32) { 7 }), handedToWallet(old))
     }
 
     @Test fun wrongOwnerAccountIsRejected() = runBlocking {

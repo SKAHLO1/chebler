@@ -95,6 +95,9 @@ class Api(private val baseUrl: String, private val firebaseWebApiKey: String) {
     suspend fun listEvidence(s: Session, pda: String): JSONObject = httpJson("GET", u("/agreements/$pda/evidence"), null, auth(s))
     suspend fun receipt(sig: String): JSONObject { need(); return httpJson("GET", u("/receipts/$sig")) }
 
+    /** Create (or find) this wallet's durable-nonce account and return its address. */
+    suspend fun createNonce(s: Session): String { need(); return httpJson("POST", u("/nonce"), JSONObject(), auth(s), timeoutMs = 60_000).getString("address") }
+
     /** Devnet test-token faucet: what a claim gives and when this wallet can next claim. */
     suspend fun faucetStatus(s: Session): JSONObject { need(); return httpJson("GET", u("/faucet"), null, auth(s)) }
 

@@ -155,16 +155,18 @@ object TxVerifier {
     /**
      * Accept a server-prepared wire transaction only if it contains exactly the
      * instruction we built locally, the wallet is the only signer and fee payer,
-     * and nothing else is attached.
+     * and nothing else is attached. When [nonce] is given, the transaction must also start by advancing
+     * exactly that nonce account and carry its value; without it, no such instruction is allowed.
      */
-    fun verify(wire: ByteArray, wallet: Pubkey, expected: Instruction): DecodedTx {
+    fun verify(wire: ByteArray, wallet: Pubkey, expected: Instruction, nonce: DurableNonce? = null): DecodedTx {
         val tx = try { LegacyTx.decode(wire) } catch (e: Exception) { throw UnsafeTransaction("Malformed transaction: ${e.message}") }
         if (!tx.feePayer.same(wallet)) throw UnsafeTransaction("Fee payer is not your wallet")
         if (tx.numRequiredSignatures != 1 || tx.signatureCount != 1) throw UnsafeTransaction("Unexpected additional signers")
         // Wallets (Phantom) may add Compute Budget instructions to set their own priority fee. Those are
         // accepted only in their plain form: no accounts, at most one unit limit and one unit price, and a
         // bounded total fee. Anything else besides our single instruction is refused.
-        val (budget, rest) = tx.instructions.partition { it.programId.same(COMPUTE_BUDGET) }
+        if (nonce != null) checkNonce(tx, wallet, nonce)
+        val (budget, rest) = tx.instructions.drop(if (nonce != null) 1 else 0).partition { it.programId.same(COMPUTE_BUDGET) }
         checkComputeBudget(budget)
         if (rest.size != 1) throw UnsafeTransaction("Transaction contains ${rest.size} program instructions; expected 1")
         val ix = rest.single()
@@ -179,9 +181,19 @@ object TxVerifier {
             if (m.isWritable != (m.pubkey.base58 in writable)) throw UnsafeTransaction("Unexpected write access for account #$i")
         }
         val referenced = (expected.accounts.map { it.pubkey.base58 } + expected.programId.base58 + wallet.base58 +
-            (if (budget.isEmpty()) emptyList() else listOf(COMPUTE_BUDGET.base58))).toSet()
+            (if (budget.isEmpty()) emptyList() else listOf(COMPUTE_BUDGET.base58)) +
+            (nonce?.advance?.let { n -> n.accounts.map { it.pubkey.base58 } + n.programId.base58 } ?: emptyList())).toSet()
         if (tx.keys.map { it.base58 }.toSet() != referenced) throw UnsafeTransaction("Transaction references unexpected accounts")
         return tx
+    }
+
+    private fun checkNonce(tx: DecodedTx, wallet: Pubkey, nonce: DurableNonce) {
+        val want = nonce.advance
+        val got = tx.instructions.firstOrNull() ?: throw UnsafeTransaction("Transaction is empty")
+        if (!nonce.authority.same(wallet)) throw UnsafeTransaction("Nonce is not controlled by your wallet")
+        if (!got.programId.same(want.programId) || !got.data.contentEquals(want.data)) throw UnsafeTransaction("Transaction does not start with its nonce")
+        if (got.accounts.map { it.pubkey.base58 } != want.accounts.map { it.pubkey.base58 }) throw UnsafeTransaction("Transaction uses another nonce account")
+        if (tx.recentBlockhash != nonce.value) throw UnsafeTransaction("Transaction does not carry its nonce")
     }
 
     val COMPUTE_BUDGET: Pubkey = Pubkey.of("ComputeBudget111111111111111111111111111111")

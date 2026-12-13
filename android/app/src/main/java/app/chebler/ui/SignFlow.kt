@@ -27,6 +27,7 @@ import app.chebler.data.Prepared
 import app.chebler.data.TxEngine
 import app.chebler.data.TxPhase
 import app.chebler.wallet.WalletPort
+import app.chebler.wallet.WalletVisitService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -87,12 +88,14 @@ class SignController(private val engine: TxEngine, private val wallet: WalletPor
                 p = fresh
                 state.update { it.copy(prepared = fresh, preparedAtMs = System.currentTimeMillis()) }
             }
-            // Broadcast only once Chebler is in front again: some systems block a background app's network.
+            // Send the moment the wallet answers; the service keeps the network up until Chebler is in front.
             try {
-                engine.signAndSend({ produce -> wallet.signTransaction(host, produce).also { host.lifecycle.withResumed { } } }, signer, p, state.value.expected).collect { ph ->
-                    state.update { it.copy(phase = ph) }
-                    if (ph is TxPhase.Confirmed) onConfirmed(ph.signature)
-                    if (ph is TxPhase.Cancelled) state.update { it.copy(phase = null) }
+                WalletVisitService.during(host) {
+                    engine.signAndSend({ produce -> wallet.signTransaction(host, produce) }, signer, p, state.value.expected).collect { ph ->
+                        state.update { it.copy(phase = ph) }
+                        if (ph is TxPhase.Confirmed) { host.lifecycle.withResumed { }; onConfirmed(ph.signature) }
+                        if (ph is TxPhase.Cancelled) state.update { it.copy(phase = null) }
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e

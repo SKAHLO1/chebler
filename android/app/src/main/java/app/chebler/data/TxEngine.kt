@@ -3,6 +3,7 @@ package app.chebler.data
 import app.chebler.core.ActionKind
 import app.chebler.core.Agreement
 import app.chebler.core.DecodedTx
+import app.chebler.core.DurableNonce
 import app.chebler.core.Instruction
 import app.chebler.core.LegacyTx
 import app.chebler.core.Program
@@ -36,7 +37,9 @@ data class SignaturePreview(
     val note: String? = null,
 )
 
-data class Prepared(val wire: ByteArray, val preview: SignaturePreview, val lastValidBlockHeight: Long, val actionKey: String)
+data class Prepared(val wire: ByteArray, val preview: SignaturePreview, val lastValidBlockHeight: Long, val actionKey: String, val builtAtMs: Long = System.currentTimeMillis(),
+    /** Set when [wire] uses the wallet's durable nonce, so it cannot expire while the wallet is open. */
+    val nonce: DurableNonce? = null)
 
 sealed interface TxPhase {
     data object Signing : TxPhase
@@ -49,8 +52,12 @@ sealed interface TxPhase {
 /** Smallest SOL balance we let a signer start with: fee plus up to four ATA rents. */
 const val MIN_FEE_LAMPORTS = 4 * 2_039_280L + 10_000L
 
-/** How long to wait for a fresh blockhash inside the wallet session before signing as prepared. */
+/** How long to wait for a fresh blockhash before opening the wallet with the transaction as prepared. */
 const val FRESH_BLOCKHASH_MS = 4_000L
+/** How long to keep re-sending a nonce transaction before letting the user try again. */
+const val NONCE_PATIENCE_MS = 90_000L
+/** A transaction built this recently goes to the wallet without another blockhash lookup. */
+const val JUST_BUILT_MS = 3_000L
 
 class TxEngine(
     private val config: AppConfig,
@@ -60,6 +67,7 @@ class TxEngine(
     private val snapshots: SnapshotCache,
     private val now: () -> Long = System::currentTimeMillis,
     private val pollMs: Long = 1_500,
+    private val nonces: Nonces? = null,
 ) {
     val program = Program(config.programId, config.configAdmin)
 
@@ -81,9 +89,9 @@ class TxEngine(
     }
 
     /**
-     * Prepare an agreement action. Prefers the API (it also re-reads chain), but
-     * always verifies against a locally built instruction, and falls back to a
-     * fully local build for payment rights when the API is unavailable.
+     * Prepare an agreement action. Anything the device can build from chain state is built here, so the
+     * wallet opens after one chain read and never waits for the API. Deliveries and disputes go through
+     * the API, which checks the uploaded file, and its transaction is verified against a local build.
      */
     suspend fun prepareAction(wallet: Pubkey, session: Session?, a: Agreement, kind: ActionKind, digest: ByteArray? = null, evidenceId: ByteArray? = null): Prepared = coroutineScope {
         // The fee check and the build run side by side; the result is used only if the check passes.
@@ -99,22 +107,13 @@ class TxEngine(
     private suspend fun buildAction(wallet: Pubkey, session: Session?, a: Agreement, kind: ActionKind, digest: ByteArray?, evidenceId: ByteArray?): Prepared {
         val expected = program.build(kind, a, wallet, digest, evidenceId)
         val preview = { by: String -> SignaturePreview(config.cluster, config.programId.base58, kind.label, a.address.base58, wallet.base58, program.transfers(kind, a), by) }
+        if (buildsLocally(kind)) return local(wallet, expected, preview("on this device from chain state (no server)"), kind.name)
         val body = apiBody(kind, digest, evidenceId)
-        if (session != null && api.configured && body != null) {
-            try {
-                val j = api.prepare(session, a.address.base58, body)
-                val wire = Base64.getDecoder().decode(j.getString("transaction"))
-                verify(wire, wallet, expected, j)
-                return Prepared(wire, preview("Chebler API, verified on device"), j.getLong("lastValidBlockHeight"), kind.name)
-            } catch (e: HttpException) {
-                if (!isRecoverable(kind) || e.status in 400..499 && e.status != 401) throw e
-            } catch (e: OfflineException) {
-                if (!isRecoverable(kind)) throw e
-            }
-        } else if (!isRecoverable(kind) && kind != ActionKind.Accept && kind != ActionKind.Approve) {
-            throw HttpException(0, "session_required", "Sign in to the Chebler service for this action")
-        }
-        return local(wallet, expected, preview("on this device from chain state (no server)"), kind.name)
+        if (session == null || !api.configured || body == null) throw HttpException(0, "session_required", "Sign in to the Chebler service for this action")
+        val j = api.prepare(session, a.address.base58, body)
+        val wire = Base64.getDecoder().decode(j.getString("transaction"))
+        verify(wire, wallet, expected, j)
+        return durable(wallet, expected, Prepared(wire, preview("Chebler API, verified on device"), j.getLong("lastValidBlockHeight"), kind.name))
     }
 
     suspend fun prepareFunding(wallet: Pubkey, session: Session, pda: String, terms: Terms, offerVersion: Int, decimals: Pair<Int, Int>): Prepared {
@@ -126,7 +125,7 @@ class TxEngine(
         val p = SignaturePreview(config.cluster, config.programId.base58, "Fund both choices", pda, wallet.base58,
             program.fundingTransfers(terms, decimals.first, decimals.second), "Chebler API, verified on device",
             "Terms hash ${app.chebler.core.Canonical.termsHash(terms).take(16)}…")
-        return Prepared(wire, p, j.getLong("lastValidBlockHeight"), "create_and_fund")
+        return durable(wallet, expected, Prepared(wire, p, j.getLong("lastValidBlockHeight"), "create_and_fund"))
     }
 
     suspend fun prepareConsent(wallet: Pubkey, session: Session, pda: String, terms: Terms, offerVersion: Int, expiresInSec: Long): Prepared {
@@ -138,10 +137,11 @@ class TxEngine(
         val expiresAt = java.nio.ByteBuffer.wrap(data, data.size - 8, 8).order(java.nio.ByteOrder.LITTLE_ENDIAN).long
         val nowSec = now() / 1000
         if (expiresAt <= nowSec || expiresAt > nowSec + 30L * 86_400 + 120) throw UnsafeTransaction("Consent expiry is out of range")
-        verify(wire, wallet, program.consent(wallet, terms, expiresAt), j)
+        val expected = program.consent(wallet, terms, expiresAt)
+        verify(wire, wallet, expected, j)
         val p = SignaturePreview(config.cluster, config.programId.base58, "Consent to review these terms", pda, wallet.base58, emptyList(),
             "Chebler API, verified on device", "Binds you to terms hash ${app.chebler.core.Canonical.termsHash(terms).take(16)}… until ${java.time.Instant.ofEpochSecond(expiresAt)}")
-        return Prepared(wire, p, j.getLong("lastValidBlockHeight"), "consent")
+        return durable(wallet, expected, Prepared(wire, p, j.getLong("lastValidBlockHeight"), "consent"))
     }
 
     private fun verify(wire: ByteArray, wallet: Pubkey, expected: Instruction, j: JSONObject): DecodedTx {
@@ -151,10 +151,18 @@ class TxEngine(
     }
 
     private suspend fun local(wallet: Pubkey, ix: Instruction, preview: SignaturePreview, key: String): Prepared {
+        nonces?.current(wallet)?.let { return nonceTx(wallet, ix, it, preview, key) }
         val bh = rpc.getLatestBlockhash()
         val msg = LegacyTx.compile(wallet, bh.blockhash, listOf(ix))
         return Prepared(LegacyTx.wire(msg, 1), preview, bh.lastValidBlockHeight, key)
     }
+
+    private fun nonceTx(wallet: Pubkey, ix: Instruction, n: DurableNonce, preview: SignaturePreview, key: String) =
+        Prepared(LegacyTx.wire(LegacyTx.compile(wallet, n.value, n.wrap(ix)), 1), preview, Long.MAX_VALUE, key, nonce = n)
+
+    /** The same verified instruction on the wallet's durable nonce when it has one, else [p] unchanged. */
+    private suspend fun durable(wallet: Pubkey, ix: Instruction, p: Prepared): Prepared =
+        nonces?.current(wallet)?.let { nonceTx(wallet, ix, it, p.preview, p.actionKey) } ?: p
 
     private fun isRecoverable(kind: ActionKind) = kind in setOf(
         ActionKind.ClaimProject, ActionKind.ClaimStable, ActionKind.Fallback, ActionKind.RefundExpired, ActionKind.Withdraw,
@@ -183,19 +191,20 @@ class TxEngine(
      */
     fun signAndSend(signWith: suspend (suspend () -> ByteArray) -> WalletResult<ByteArray>, signer: Pubkey, p: Prepared, expected: Instruction?): Flow<TxPhase> = flow {
         emit(TxPhase.Signing)
-        // A devnet blockhash can expire in ~35 s, less than a wallet visit that needs a fresh
-        // approval plus a signature. So restamp the blockhash once the wallet has approved the
-        // connection, right before the sign request. Only the blockhash changes; if the lookup
-        // fails or is slow we sign the transaction as prepared.
+        // A devnet blockhash can expire in ~35 s and a wallet app can take 10 s to start, so the wallet asks
+        // for the bytes before it opens and again right before the sign request. Each time, anything older
+        // than a moment gets a new blockhash. Nothing else changes; if the lookup fails the last one stands.
         var wire = p.wire
         var lastValid = p.lastValidBlockHeight
+        var stampedAt = p.builtAtMs
         val produce: suspend () -> ByteArray = {
-            val bh = withTimeoutOrNull(FRESH_BLOCKHASH_MS) {
+            val bh = if (p.nonce != null || now() - stampedAt < JUST_BUILT_MS) null else withTimeoutOrNull(FRESH_BLOCKHASH_MS) {
                 try { rpc.getLatestBlockhash() } catch (e: java.io.IOException) { android.util.Log.w("CheblerTx", "blockhash refresh failed: ${e.message}"); null }
             }
-            if (bh != null && bh.lastValidBlockHeight > p.lastValidBlockHeight) {
+            if (bh != null && bh.lastValidBlockHeight > lastValid) {
                 wire = LegacyTx.withBlockhash(p.wire, bh.blockhash)
                 lastValid = bh.lastValidBlockHeight
+                stampedAt = now()
             }
             wire
         }
@@ -214,19 +223,21 @@ class TxEngine(
             if (!d.message.contentEquals(original.message)) {
                 // Some wallets add a priority fee; anything else is refused.
                 if (expected == null) throw UnsafeTransaction("The wallet changed the transaction")
-                TxVerifier.verify(signed, signer, expected)
+                TxVerifier.verify(signed, signer, expected, p.nonce)
             }
         } catch (e: Exception) {
             emit(TxPhase.Failed("Signed transaction failed verification: ${e.message}", canRetry = true)); return@flow
         }
         val sig = b58(LegacyTx.firstSignature(signed))
         val rec = PendingTx(sig, p.preview.agreement, p.actionKey, signer.base58, Base64.getEncoder().encodeToString(signed),
-            lastValid, now(), p.preview.action)
+            lastValid, now(), p.preview.action, p.nonce?.account?.base58)
         pending.save(rec)
         emit(TxPhase.Pending(sig))
         try {
             rpc.sendTransaction(signed)
         } catch (e: HttpException) {
+            // Rate-limited or a server fault: it may not have been taken yet. Tracking sends it again.
+            if (e.status == 429 || e.status >= 500) { emitAll(track(rec)); return@flow }
             // Preflight rejection: the chain refused it, nothing landed.
             pending.remove(sig)
             android.util.Log.w("CheblerTx", "send rejected: ${e.message}")
@@ -245,17 +256,29 @@ class TxEngine(
         emit(TxPhase.Pending(rec.signature))
         val signed = Base64.getDecoder().decode(rec.signedWireB64)
         var resent = 0
+        val firstSeenMs = now()
         while (true) {
             val st = try { rpc.getSignatureStatus(rec.signature) } catch (e: java.io.IOException) { null }
             if (st?.err != null) {
                 pending.remove(rec.signature)
+                spent(rec, signed)
                 emit(TxPhase.Failed(explain(st.err), canRetry = true, signature = rec.signature)); return@flow
             }
             if (st?.confirmation == "confirmed" || st?.confirmation == "finalized") {
                 pending.remove(rec.signature)
+                spent(rec, signed)
                 runCatching { readAgreement(Pubkey.of(rec.agreement)) }
                 runCatching { if (api.configured) api.receipt(rec.signature) }
                 emit(TxPhase.Confirmed(rec.signature)); return@flow
+            }
+            if (rec.nonceAccount != null && nonces != null) {
+                val failure = if (st == null) trackNonce(rec, signed, firstSeenMs) else null
+                if (failure != null) {
+                    pending.remove(rec.signature)
+                    emit(TxPhase.Failed(failure, canRetry = true, signature = rec.signature)); return@flow
+                }
+                delay(pollMs)
+                continue
             }
             val height = try { rpc.getBlockHeight() } catch (e: java.io.IOException) { null }
             if (height != null && height > rec.lastValidBlockHeight) {
@@ -272,6 +295,32 @@ class TxEngine(
             }
             delay(pollMs)
         }
+    }
+
+    /**
+     * A nonce transaction with no status yet: send it again while its nonce is unspent. Returns a message
+     * once it is finished without landing. Retrying is safe: the next attempt is built on the same nonce
+     * value, so at most one of the two can ever land.
+     */
+    private suspend fun trackNonce(rec: PendingTx, signed: ByteArray, sinceMs: Long): String? {
+        val value = LegacyTx.decode(signed).recentBlockhash
+        val current = nonces!!.valueOf(Pubkey.of(rec.nonceAccount!!))
+        if (current != null && current != value) {
+            // Spent: by this transaction (its status may lag) or by another one.
+            repeat(5) {
+                delay(pollMs)
+                val st = try { rpc.getSignatureStatus(rec.signature) } catch (e: java.io.IOException) { return null }
+                if (st != null) return null
+            }
+            return "Another transaction from your wallet went through first. Nothing was transferred by this one; refresh and try again."
+        }
+        try { rpc.sendTransaction(signed) } catch (e: java.io.IOException) { android.util.Log.w("CheblerTx", "re-send failed: ${e.message}") }
+        return if (now() - sinceMs > NONCE_PATIENCE_MS) "Devnet has not taken the transaction yet. It is safe to try again: only one of the two can go through." else null
+    }
+
+    private fun spent(rec: PendingTx, signed: ByteArray) {
+        val account = rec.nonceAccount?.let(Pubkey::of) ?: return
+        nonces?.markSpent(account, LegacyTx.decode(signed).recentBlockhash)
     }
 
     private fun explain(raw: String): String = when {

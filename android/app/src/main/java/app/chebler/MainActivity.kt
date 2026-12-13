@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -99,6 +100,10 @@ class MainActivity : ComponentActivity() {
                 val entry by nav.currentBackStackEntryAsState()
                 val cb = LocalCb.current
                 val s by app.state.collectAsStateWithLifecycle()
+                LifecycleResumeEffect(s.account, s.wallet, s.session) {
+                    if (!app.accountRequired || s.account != null) app.prepareSignIn()
+                    onPauseOrDispose { }
+                }
                 CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
                     if (app.accountRequired && s.account == null) {
                         // Signed out: the full-screen home replaces the app, so links and shared text wait until sign-in.

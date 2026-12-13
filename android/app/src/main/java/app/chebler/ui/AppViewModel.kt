@@ -20,8 +20,6 @@ import app.chebler.data.TxPhase
 import app.chebler.wallet.WalletResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import java.math.BigInteger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,7 +66,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Wallet switch: drop the old session; the next protected action reauthenticates.
                 _s.update { it.copy(wallet = addr, session = addr?.let { a -> graph.sessions.current(a) }.takeIf { addr == prev || prev == null }) }
                 if (addr != null && _s.value.session == null) refreshSessionSilently(addr)
-                if (addr != prev) { _s.update { it.copy(balances = null) }; if (addr != null) refreshBalances() }
+                if (addr != prev) _s.update { it.copy(balances = null) }
             }
         }
         viewModelScope.launch { graph.wallet.restore() }
@@ -99,10 +97,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Called when Chebler comes to the front. Without a session: wakes the API and fetches the sign-in
+     * challenge ahead of time, so tapping Connect opens the wallet at once instead of after a round trip.
+     * With a session, makes sure the wallet has a nonce account, so its transactions do not expire.
+     */
+    fun prepareSignIn() {
+        if (!graph.api.configured || _s.value.busy) return
+        _s.value.session?.let { s -> viewModelScope.launch { graph.nonces.ensure(s) }; return }
+        viewModelScope.launch { graph.sessions.prefetchChallenge() }
+    }
+
     fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
         _s.update { it.copy(busy = true, message = null, connectStep = if (graph.api.configured) "Approve the connection and sign in, in your wallet" else "Approve the connection in your wallet") }
-        // Wake the API while the user is in the wallet, so sign-in does not wait for a cold start.
-        viewModelScope.launch { graph.api.warmUp() }
         if (graph.api.configured) {
             // Connecting is the explicit moment to sign in too. The wallet approves the connection and
             // signs the API's one-time challenge in the same visit, so the app is fully ready and no
@@ -163,6 +170,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private var balanceJob: Job? = null
 
+    /** One request for SOL and every token account. Retries while the network returns after a wallet visit. */
+    private suspend fun readBalances(owner: String): WalletBalances {
+        val key = Pubkey.of(owner)
+        val mints = graph.config.mints.filter { it.devnetMint.isNotEmpty() }
+        val keys = listOf(key) + mints.map { Pda.ata(key, Pubkey.of(it.devnetMint)) }
+        var attempt = 0
+        while (true) {
+            try {
+                val acc = graph.rpc.getAccounts(keys)
+                // SPL token account layout: mint (32), owner (32), then the amount as a little-endian u64.
+                val tokens = mints.mapIndexed { i, m ->
+                    m to acc[i + 1]?.data?.takeIf { it.size >= 72 }?.let { BigInteger(1, it.copyOfRange(64, 72).reversedArray()) }
+                }
+                return WalletBalances(owner, acc[0]?.lamports ?: 0L, tokens, System.currentTimeMillis())
+            } catch (e: app.chebler.data.OfflineException) {
+                if (++attempt >= 4) throw e
+                delay(1_000L * attempt)
+            }
+        }
+    }
+
     /** Re-read the wallet's SOL and test-token balances from chain (not from the index). */
     fun refreshBalances() {
         val owner = _s.value.wallet ?: return
@@ -170,11 +198,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         balanceJob = viewModelScope.launch {
             _s.update { s -> s.copy(balances = (s.balances?.takeIf { it.owner == owner } ?: WalletBalances(owner, null, emptyList(), 0)).copy(loading = true, error = null)) }
             val next = try {
-                val key = Pubkey.of(owner)
-                val mints = graph.config.mints.filter { it.devnetMint.isNotEmpty() }
-                val sol = async { graph.rpc.getBalance(key) }
-                val tokens = mints.map { m -> async { m to graph.rpc.getTokenBalance(Pda.ata(key, Pubkey.of(m.devnetMint))) } }
-                WalletBalances(owner, sol.await(), tokens.awaitAll(), System.currentTimeMillis())
+                readBalances(owner)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

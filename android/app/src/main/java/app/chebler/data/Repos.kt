@@ -14,6 +14,23 @@ import org.json.JSONObject
  */
 class SessionManager(private val api: Api, private val store: SessionStore, private val now: () -> Long = System::currentTimeMillis) {
     private val lock = Mutex()
+    private val challengeLock = Mutex()
+    private var ready: app.chebler.wallet.SignInRequest? = null
+
+    private fun usable(r: app.chebler.wallet.SignInRequest) =
+        runCatching { java.time.Instant.parse(r.expirationTime).toEpochMilli() }.getOrDefault(0L) > now() + CHALLENGE_MARGIN_MS
+
+    /** Keep one unused sign-in challenge ready. Failures are silent; the real sign-in reports them. */
+    suspend fun prefetchChallenge() = challengeLock.withLock {
+        if (ready?.let(::usable) != true) ready = try { api.signInChallenge() } catch (e: java.io.IOException) { null }
+    }
+
+    /** The prepared challenge (waiting for one already on its way), or a new one. Each is used once. */
+    private suspend fun takeChallenge() = challengeLock.withLock {
+        val r = ready?.takeIf(::usable)
+        ready = null
+        r ?: api.signInChallenge()
+    }
 
     fun current(wallet: String?): Session? = wallet?.let { store.load(it) }?.takeIf { it.expiresAtMs > now() + 60_000 }
 
@@ -31,7 +48,7 @@ class SessionManager(private val api: Api, private val store: SessionStore, priv
      * Only called from an explicit user action.
      */
     suspend fun signIn(host: ComponentActivity, wallet: WalletPort, expected: String?): WalletResult<Session> = lock.withLock {
-        val req = api.signInChallenge()
+        val req = takeChallenge()
         when (val r = wallet.signIn(host, req, expected)) {
             is WalletResult.Ok -> {
                 // The wallet hands back control before Android treats Chebler as foreground again, and
@@ -52,6 +69,11 @@ class SessionManager(private val api: Api, private val store: SessionStore, priv
     suspend fun connectAndSignIn(host: ComponentActivity, wallet: WalletPort): WalletResult<Session> = signIn(host, wallet, null)
 
     fun forgetAll() = store.clearAll()
+
+    private companion object {
+        /** Time the user needs in the wallet; a challenge closer to expiry than this is replaced. */
+        const val CHALLENGE_MARGIN_MS = 150_000L
+    }
 
     /**
      * Retries [block] while the phone's network is still coming back after the wallet. HyperOS cuts a
