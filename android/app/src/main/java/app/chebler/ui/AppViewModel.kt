@@ -18,6 +18,7 @@ import app.chebler.data.PendingTx
 import app.chebler.data.Session
 import app.chebler.data.TxPhase
 import app.chebler.wallet.WalletResult
+import app.chebler.wallet.WalletVisitService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import java.math.BigInteger
@@ -115,7 +116,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // signs the API's one-time challenge in the same visit, so the app is fully ready and no
             // second wallet launch has to reuse the new authorization.
             try {
-                when (val r = graph.sessions.connectAndSignIn(host, graph.wallet)) {
+                when (val r = WalletVisitService.during(host) { graph.sessions.connectAndSignIn(host, graph.wallet) }) {
                     is WalletResult.Ok -> _s.update { it.copy(wallet = r.value.wallet, session = r.value, message = null) }
                     WalletResult.Cancelled -> Unit
                     is WalletResult.Declined -> _s.update { it.copy(message = r.message) }
@@ -128,7 +129,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 _s.update { it.copy(wallet = addr, message = "Sign-in didn't finish. ${e.message}") }
             }
         } else {
-            when (val r = graph.wallet.connect(host)) {
+            when (val r = WalletVisitService.during(host) { graph.wallet.connect(host) }) {
                 is WalletResult.Ok -> _s.update { it.copy(wallet = r.value, message = null) }
                 WalletResult.Cancelled -> Unit
                 is WalletResult.Declined -> _s.update { it.copy(message = r.message) }
@@ -153,7 +154,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 delay(400)
             }
             _s.update { it.copy(connectStep = "Approve the connection and sign in, in your wallet") }
-            when (val r = graph.sessions.signIn(host, graph.wallet, addr)) {
+            when (val r = WalletVisitService.during(host) { graph.sessions.signIn(host, graph.wallet, addr) }) {
                 is WalletResult.Ok -> r.value.also { s -> _s.update { it.copy(session = s, message = null) } }
                 WalletResult.Cancelled -> null
                 is WalletResult.Declined -> { _s.update { it.copy(message = r.message) }; null }
